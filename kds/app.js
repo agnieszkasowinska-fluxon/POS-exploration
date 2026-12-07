@@ -31,7 +31,11 @@
 
   // ---- State ----
   let orders = window.KDS_DATA.seed(new Date());
-  const state = { tab: 'all', q: '', openId: null, menuId: null, flash: new Set() };
+  const BOARD_COLS = ['placed', 'prep', 'ready', 'completed'];
+  const VIEW_KEY = 'kds-view';
+  let savedView = 'table';
+  try { savedView = localStorage.getItem(VIEW_KEY) === 'board' ? 'board' : 'table'; } catch (e) { /* storage blocked */ }
+  const state = { tab: 'all', q: '', openId: null, menuId: null, flash: new Set(), view: savedView, dragId: null };
 
   // ---- Helpers ----
   const $ = (sel) => document.querySelector(sel);
@@ -154,6 +158,55 @@
     </tr>`;
   }
 
+  // ---- Render: board (kanban) ----
+  function cardHTML(o, now) {
+    const names = [...new Set(o.items.map((i) => i.name))];
+    const cls = ['card', `c-${o.status}`];
+    if (isDelayed(o, now) || isUncollected(o, now)) cls.push('c-alert');
+    if (state.flash.has(o.id)) cls.push('r-new');
+    if (state.openId === o.id) cls.push('c-open');
+    const flags = [];
+    if (isDelayed(o, now)) flags.push('<span class="flag f-red">⏱️ Delayed</span>');
+    if (isUncollected(o, now)) flags.push('<span class="flag f-red">⚠️ Uncollected</span>');
+    const nx = NEXT[o.status];
+    return `<article class="${cls.join(' ')}" data-id="${o.id}" draggable="true" tabindex="0" aria-label="Order ${o.id}, ${esc(o.host)}. Press Enter for details">
+      <div class="card-top">
+        <span class="oid">#${o.id}</span>
+        <button class="icon-btn" type="button" data-act="menu" data-id="${o.id}" aria-haspopup="menu" aria-label="More actions for order ${o.id}">···</button>
+      </div>
+      <div class="host">${esc(o.host)}${o.group.length ? ` <span class="tag">+${o.group.length}</span>` : ''}</div>
+      <div class="sub">${o.station} · Bay ${o.bay}</div>
+      <div class="card-eta">${etaHTML(o, now)}</div>
+      <div class="card-items"><span class="strong">${itemCount(o)} Item${itemCount(o) === 1 ? '' : 's'} · ${o.trays} Tray${o.trays === 1 ? '' : 's'}</span>
+        <div class="sub ellip">${esc(names.slice(0, 3).join(', '))}${names.length > 3 ? ', ...' : ''}</div></div>
+      ${o.notes ? `<div class="note-chip" title="${esc(o.notes)}">📝 ${esc(o.notes)}</div>` : ''}
+      ${flags.length ? `<div class="status-line">${flags.join('')}</div>` : ''}
+      ${nx ? `<button class="btn act act-${nx.to}" type="button" data-act="advance" data-id="${o.id}">${nx.icon} ${nx.label} <span aria-hidden="true">➔</span></button>` : ''}
+    </article>`;
+  }
+
+  function renderBoard(now) {
+    const visible = orders.filter((o) => inTab(o, state.tab, now) && matches(o, state.q));
+    const cancelled = visible.filter((o) => o.status === 'cancelled').length;
+    $('#board').innerHTML = BOARD_COLS.map((st) => {
+      const list = sortOrders(visible.filter((o) => o.status === st));
+      const trays = list.reduce((n, o) => n + o.trays, 0);
+      const s = STATUS[st];
+      return `<section class="col col-${st}" data-col="${st}" aria-label="${s.label}">
+        <header class="col-head"><span class="pill s-${st}">${s.icon} ${s.label}</span>
+          <span class="col-count">${list.length}</span><span class="sub">${trays} tray${trays === 1 ? '' : 's'}</span></header>
+        <div class="col-body">${list.length ? list.map((o) => cardHTML(o, now)).join('') : '<p class="col-empty">No orders</p>'}</div>
+      </section>`;
+    }).join('') + (cancelled ? `<p class="board-foot sub">${cancelled} cancelled order${cancelled === 1 ? '' : 's'} hidden on the board. Switch to Table to see them.</p>` : '');
+  }
+
+  function renderView() {
+    const board = state.view === 'board';
+    $('#board').hidden = !board;
+    $('#table-wrap').hidden = board;
+    document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === state.view)));
+  }
+
   function renderTable(now) {
     const list = sortOrders(orders.filter((o) => inTab(o, state.tab, now) && matches(o, state.q)));
     $('#rows').innerHTML = list.map((o) => rowHTML(o, now)).join('');
@@ -217,7 +270,8 @@
     $('#clock').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
     renderKPIs(now);
     renderTabs(now);
-    renderTable(now);
+    renderView();
+    if (state.view === 'board') renderBoard(now); else renderTable(now);
     renderDrawer(now);
   }
 
@@ -253,6 +307,22 @@
     o.history.push({ at: now, text: nx.log });
     renderAll();
     toast(`#${o.id} → ${STATUS[nx.to].label}`, () => restore(snap));
+  }
+
+  const STEP_LOG = { placed: 'Moved back to Placed', prep: 'Prep started', ready: 'Marked ready', completed: 'Picked up' };
+  function moveTo(id, to) {
+    const o = byId(id);
+    if (!o || o.status === to || o.status === 'cancelled' || !BOARD_COLS.includes(to)) return;
+    const snap = snapshot(o);
+    const now = new Date();
+    const back = BOARD_COLS.indexOf(to) < BOARD_COLS.indexOf(o.status);
+    o.status = to;
+    if (to === 'ready' || to === 'completed') o.readyAt = o.readyAt || now;
+    else delete o.readyAt;
+    if (to === 'completed') o.completedAt = now; else delete o.completedAt;
+    o.history.push({ at: now, text: back ? `Moved back to ${STATUS[to].label}` : STEP_LOG[to] });
+    renderAll();
+    toast(`#${o.id} → ${STATUS[to].label}`, () => restore(snap));
   }
 
   function simulateOrder() {
@@ -436,7 +506,14 @@
     if (tab) { state.tab = tab.dataset.tab; renderAll(); return; }
     if (t.closest('[data-close]')) { closeModal(); return; }
     if (t.id === 'scrim') { state.openId = null; renderAll(); return; }
-    const row = t.closest('tr.row');
+    const view = t.closest('[data-view]');
+    if (view) {
+      state.view = view.dataset.view;
+      try { localStorage.setItem(VIEW_KEY, state.view); } catch (err) { /* storage blocked */ }
+      renderAll();
+      return;
+    }
+    const row = t.closest('tr.row, .card');
     if (row) { state.openId = +row.dataset.id; renderAll(); }
   });
 
@@ -445,7 +522,37 @@
       if (!$('#menu').hidden) { closeMenu(); return; }
       if (state.openId != null && !$('#modal').open) { state.openId = null; renderAll(); }
     }
-    if (e.key === 'Enter' && e.target.matches('tr.row')) { state.openId = +e.target.dataset.id; renderAll(); }
+    if (e.key === 'Enter' && e.target.matches('tr.row, .card')) { state.openId = +e.target.dataset.id; renderAll(); }
+  });
+
+  // Drag and drop on the board
+  const board = $('#board');
+  board.addEventListener('dragstart', (e) => {
+    const card = e.target.closest && e.target.closest('.card');
+    if (!card) return;
+    state.dragId = +card.dataset.id;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', card.dataset.id);
+    card.classList.add('dragging');
+  });
+  board.addEventListener('dragend', () => {
+    state.dragId = null;
+    board.querySelectorAll('.dragging, .drop-ok').forEach((el) => el.classList.remove('dragging', 'drop-ok'));
+  });
+  board.addEventListener('dragover', (e) => {
+    const col = e.target.closest('.col');
+    if (!col || state.dragId == null) return;
+    e.preventDefault();
+    board.querySelectorAll('.drop-ok').forEach((el) => el !== col && el.classList.remove('drop-ok'));
+    col.classList.add('drop-ok');
+  });
+  board.addEventListener('drop', (e) => {
+    const col = e.target.closest('.col');
+    if (!col || state.dragId == null) return;
+    e.preventDefault();
+    const id = state.dragId;
+    state.dragId = null;
+    moveTo(id, col.dataset.col);
   });
 
   $('#search').addEventListener('input', (e) => { state.q = e.target.value; renderAll(); });
@@ -461,7 +568,7 @@
 
   // Live timers. Skip re-render while a menu or modal is open so it doesn't jump.
   setInterval(() => {
-    if (!$('#menu').hidden || $('#modal').open) return;
+    if (!$('#menu').hidden || $('#modal').open || state.dragId != null) return;
     renderAll();
   }, 15000);
   setInterval(() => { $('#clock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }, 1000);

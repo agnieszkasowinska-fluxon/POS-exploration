@@ -30,10 +30,18 @@
         <span aria-hidden="true">🔍</span>
         <input id="search" type="search" placeholder="Search by Order #, Host Name, Dish, or Pickup Spot..." autocomplete="off" />
       </label>
-      <div class="tabs" id="tabs" role="tablist" aria-label="Filter by status"></div>
+      <div class="controls-row">
+        <div class="tabs" id="tabs" role="tablist" aria-label="Filter by status"></div>
+        <div class="view-toggle" role="group" aria-label="View">
+          <button type="button" data-view="table" aria-pressed="true">☰ Table</button>
+          <button type="button" data-view="board" aria-pressed="false">▦ Board</button>
+        </div>
+      </div>
     </section>
 
-    <section class="table-wrap">
+    <section class="board" id="board" aria-label="Orders board" hidden></section>
+
+    <section class="table-wrap" id="table-wrap">
       <table class="orders" aria-label="Orders">
         <thead>
           <tr>

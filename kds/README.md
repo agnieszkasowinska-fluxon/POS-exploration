@@ -25,7 +25,8 @@ Then open http://localhost:8765.
 - **"···" menu**: Contact Customer, Push ETA Delay, Print Order Label, Cancel Order with Note.
 - **Delay rules**: a reason is required before pushing (+5 or +10 min), and only 1 delay per order.
 - **Cancel** requires a note to the customer.
-- **Order detail drawer**: click anywhere on a row outside the buttons (or focus a row and press Enter). Shows location and pickup bay, serving style, notes, group members with their items per tray, and an activity log.
+- **Board view**: switch between **Table** and **Board** (kanban) next to the status tabs; the choice is remembered in this browser. Columns are Placed, In Prep, Ready for Pickup and Completed, each with an order and tray count. Drag a card to any column to move it (Undo available), or use the button on the card. Search and status tabs filter the board too. Cancelled orders appear only in Table view.
+- **Order detail drawer**: click anywhere on a row or card outside the buttons (or focus it and press Enter). Shows location and pickup bay, serving style, notes, group members with their items per tray, and an activity log.
 - **Simulate new order** and **Reset demo** in the top bar.
 
 ## Assumptions (not in the Figma, please review)
