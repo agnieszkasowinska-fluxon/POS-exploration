@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KDS Prototype · Orders</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🍽️</span>
+      <div>
+        <h1>Orders</h1>
+        <p class="sub">Kitchen Display · Prototype with fake data</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="clock" id="clock" aria-live="off"></span>
+      <button class="btn ghost" id="btn-reset" type="button">Reset demo</button>
+      <button class="btn primary" id="btn-sim" type="button">+ Simulate new order</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpis" id="kpis" aria-label="Key metrics"></section>
+
+    <section class="controls" aria-label="Table controls">
+      <label class="search">
+        <span aria-hidden="true">🔍</span>
+        <input id="search" type="search" placeholder="Search by Order #, Host Name, Dish, or Pickup Spot..." autocomplete="off" />
+      </label>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Filter by status"></div>
+    </section>
+
+    <section class="table-wrap">
+      <table class="orders" aria-label="Orders">
+        <thead>
+          <tr>
+            <th>Order &amp; Time</th>
+            <th>Customer / Group</th>
+            <th>Items &amp; Trays</th>
+            <th>Target ETA</th>
+            <th>Status &amp; Action</th>
+            <th class="col-menu"><span class="sr-only">More actions</span></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="empty" id="empty" hidden>No orders match this view.</p>
+    </section>
+  </main>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="Order details" aria-hidden="true"></aside>
+
+  <div class="menu" id="menu" role="menu" hidden></div>
+  <dialog class="modal" id="modal"></dialog>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

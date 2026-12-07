@@ -1,0 +1,470 @@
+(function () {
+  'use strict';
+
+  // ---- Config (prototype assumptions, see README) ----
+  const MIN = 60000;
+  const UNCOLLECTED_AFTER_MIN = 15; // ready this long without pickup -> Uncollected
+  const AMBER_WITHIN_MIN = 5;       // ETA timer turns amber at or under this
+  const UPCOMING_WINDOW_MIN = 30;   // "Upcoming demand" window
+  const BUSY_QUEUE_AT = 15;         // pending count that flips queue to "Busy"
+  const MAX_DELAYS = 1;
+  const DELAY_REASONS = window.KDS_DATA.DELAY_REASONS;
+  const CANCEL_REASONS = ['Out of stock', 'Station closed', 'Customer request', 'Duplicate order'];
+
+  const STATUS = {
+    placed: { label: 'Placed', icon: '📥' },
+    prep: { label: 'In Prep', icon: '🍳' },
+    ready: { label: 'Ready for Pickup', icon: '🔔' },
+    completed: { label: 'Completed', icon: '✅' },
+    cancelled: { label: 'Cancelled', icon: '✖️' },
+  };
+  const NEXT = {
+    placed: { to: 'prep', label: 'Start Prep', icon: '🍳', log: 'Prep started' },
+    prep: { to: 'ready', label: 'Mark Ready', icon: '🔔', log: 'Marked ready' },
+    ready: { to: 'completed', label: 'Mark Picked Up', icon: '✅', log: 'Picked up' },
+  };
+  const TABS = [
+    ['all', 'All', ''], ['placed', 'Placed', '📥'], ['prep', 'In Prep', '🍳'],
+    ['ready', 'Ready for Pickup', '🔔'], ['delayed', 'Delayed', '⏱️'],
+    ['completed', 'Completed', '✅'], ['uncollected', 'Uncollected', '⚠️'],
+  ];
+
+  // ---- State ----
+  let orders = window.KDS_DATA.seed(new Date());
+  const state = { tab: 'all', q: '', openId: null, menuId: null, flash: new Set() };
+
+  // ---- Helpers ----
+  const $ = (sel) => document.querySelector(sel);
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const minsFrom = (later, earlier) => Math.round((later - earlier) / MIN);
+  const ago = (d, now) => { const m = minsFrom(now, d); return m <= 0 ? 'just now' : `${m}m ago`; };
+  const byId = (id) => orders.find((o) => o.id === id);
+  const itemCount = (o) => o.items.reduce((n, i) => n + i.qty, 0);
+  const initials = (name) => name.split(/\s+/).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+  const isActive = (o) => o.status === 'placed' || o.status === 'prep';
+  const isDelayed = (o, now) => isActive(o) && now > o.eta;
+  const isUncollected = (o, now) => o.status === 'ready' && now - o.readyAt > UNCOLLECTED_AFTER_MIN * MIN;
+  const delaysUsed = (o) => (o.delay ? 1 : 0);
+
+  function inTab(o, tab, now) {
+    if (tab === 'all') return true;
+    if (tab === 'delayed') return isDelayed(o, now);
+    if (tab === 'uncollected') return isUncollected(o, now);
+    return o.status === tab;
+  }
+  function matches(o, q) {
+    if (!q) return true;
+    const hay = [`#${o.id}`, String(o.id), o.host, ...o.group, ...o.items.map((i) => i.name),
+      o.cafe, o.station, `pickup bay ${o.bay}`, `bay ${o.bay}`].join(' | ').toLowerCase();
+    return hay.includes(q.toLowerCase().trim());
+  }
+  function sortOrders(list) {
+    const rank = { placed: 0, prep: 0, ready: 0, completed: 1, cancelled: 1 };
+    return list.slice().sort((a, b) => rank[a.status] - rank[b.status] ||
+      (rank[a.status] === 0 ? a.eta - b.eta : b.placedAt - a.placedAt));
+  }
+
+  // ---- Render: KPIs ----
+  function renderKPIs(now) {
+    const pending = orders.filter((o) => o.status === 'placed').length;
+    const prep = orders.filter((o) => o.status === 'prep').length;
+    const trays = orders.filter((o) => isActive(o) && o.eta - now <= UPCOMING_WINDOW_MIN * MIN)
+      .reduce((n, o) => n + o.trays, 0);
+    const delayed = orders.filter((o) => isDelayed(o, now)).length;
+    const uncollected = orders.filter((o) => isUncollected(o, now)).length;
+    const busy = pending >= BUSY_QUEUE_AT;
+    const attention = delayed + uncollected > 0;
+    const card = (label, value, hint, tone, tab) => `
+      <button class="kpi tone-${tone}" type="button" data-tab="${tab}" aria-label="${esc(label)}: ${esc(value)}. Show ${esc(tab)} orders">
+        <span class="kpi-label">${label}</span>
+        <span class="kpi-value">${value}</span>
+        <span class="kpi-hint">${hint}</span>
+      </button>`;
+    $('#kpis').innerHTML =
+      card('Pending orders', pending, busy ? '🟠 Busy Queue' : '🟢 Normal Queue', busy ? 'amber' : 'green', 'placed') +
+      card('In prep', prep, '🍳 Active Line', 'neutral', 'prep') +
+      card('Upcoming demand', `${trays} Trays`, `🍱 Next ${UPCOMING_WINDOW_MIN} Mins`, 'neutral', 'all') +
+      card('Action required', `${delayed} Delayed`,
+        uncollected ? `⚠️ Attention · ${uncollected} uncollected` : (attention ? '⚠️ Attention' : '✓ All on track'),
+        attention ? 'red' : 'green', delayed ? 'delayed' : (uncollected ? 'uncollected' : 'all'));
+  }
+
+  // ---- Render: tabs ----
+  function renderTabs(now) {
+    $('#tabs').innerHTML = TABS.map(([key, label, icon]) => {
+      const count = orders.filter((o) => inTab(o, key, now)).length;
+      const sel = state.tab === key;
+      const warn = (key === 'delayed' || key === 'uncollected') && count > 0;
+      return `<button role="tab" type="button" class="tab${sel ? ' is-active' : ''}${warn ? ' warn' : ''}" aria-selected="${sel}" data-tab="${key}">
+        ${icon ? `<span aria-hidden="true">${icon}</span>` : ''}${label}<span class="count">${count}</span></button>`;
+    }).join('');
+  }
+
+  // ---- Render: table ----
+  function etaHTML(o, now) {
+    const delayNote = o.delay ? `<div class="sub delay-note">+${o.delay.mins}m · ${esc(o.delay.reason)}</div>` : '';
+    if (o.status === 'cancelled') return `<div class="muted">—</div>`;
+    if (o.status === 'completed') return `<div>${fmt(o.eta)}</div><div class="sub">Picked up ${fmt(o.completedAt)}</div>`;
+    if (o.status === 'ready') {
+      const unc = isUncollected(o, now);
+      return `<div>${fmt(o.eta)}</div><span class="timer ${unc ? 't-red' : 't-blue'}">${unc ? '⚠️' : '🔔'} Ready ${ago(o.readyAt, now)}</span>${delayNote}`;
+    }
+    const m = minsFrom(o.eta, now);
+    let cls = 't-green', txt = `In ${m} min${m === 1 ? '' : 's'}`, dot = '🟢';
+    if (m < 0 || now > o.eta) { cls = 't-red'; txt = `Late ${Math.max(1, -m)} min`; dot = '🔴'; }
+    else if (m <= AMBER_WITHIN_MIN) { cls = 't-amber'; dot = '🟠'; if (m === 0) txt = 'Due now'; }
+    return `<div>${fmt(o.eta)}</div><span class="timer ${cls}">${dot} ${txt}</span>${delayNote}`;
+  }
+
+  function avatarsHTML(o) {
+    if (!o.group.length) return '<span class="sub">Individual order</span>';
+    const people = [o.host, ...o.group];
+    const shown = people.slice(0, 2).map((p) => `<span class="avatar" title="${esc(p)}">${esc(initials(p))}</span>`).join('');
+    const more = people.length > 2 ? `<span class="avatar more" title="${people.length - 2} more">+${people.length - 2}</span>` : '';
+    return `<span class="avatars">${shown}${more}</span>`;
+  }
+
+  function statusHTML(o, now, big) {
+    const s = STATUS[o.status];
+    const flags = [];
+    if (isDelayed(o, now)) flags.push('<span class="flag f-red">⏱️ Delayed</span>');
+    if (isUncollected(o, now)) flags.push('<span class="flag f-red">⚠️ Uncollected</span>');
+    const nx = NEXT[o.status];
+    const btn = nx ? `<button class="btn act act-${nx.to}${big ? ' big' : ''}" type="button" data-act="advance" data-id="${o.id}">${nx.icon} ${nx.label} <span aria-hidden="true">➔</span></button>` : '';
+    return `<div class="status-line"><span class="pill s-${o.status}">${s.icon} ${s.label}</span>${flags.join('')}</div>${btn}`;
+  }
+
+  function rowHTML(o, now) {
+    const names = o.items.map((i) => i.name);
+    const preview = [...new Set(names)].slice(0, 2).join(', ') + (new Set(names).size > 2 ? ', ...' : '');
+    const cls = ['row', `r-${o.status}`];
+    if (isDelayed(o, now) || isUncollected(o, now)) cls.push('r-alert');
+    if (state.flash.has(o.id)) cls.push('r-new');
+    if (state.openId === o.id) cls.push('r-open');
+    return `<tr class="${cls.join(' ')}" data-id="${o.id}" tabindex="0" aria-label="Order ${o.id}, ${esc(o.host)}. Press Enter for details">
+      <td><div class="oid">#${o.id}</div><div class="sub">${fmt(o.placedAt)} (${ago(o.placedAt, now)})</div></td>
+      <td><div class="host">${esc(o.host)}${o.group.length ? ' <span class="tag">Group Lead</span>' : ''}</div>${avatarsHTML(o)}</td>
+      <td><div class="strong">${itemCount(o)} Item${itemCount(o) === 1 ? '' : 's'} · ${o.trays} Tray${o.trays === 1 ? '' : 's'}</div>
+        <div class="sub ellip">${esc(preview)}</div>
+        ${o.notes ? `<div class="note-chip" title="${esc(o.notes)}">📝 ${esc(o.notes)}</div>` : ''}</td>
+      <td class="eta-cell">${etaHTML(o, now)}</td>
+      <td class="status-cell">${statusHTML(o, now)}</td>
+      <td class="col-menu"><button class="icon-btn" type="button" data-act="menu" data-id="${o.id}" aria-haspopup="menu" aria-label="More actions for order ${o.id}">···</button></td>
+    </tr>`;
+  }
+
+  function renderTable(now) {
+    const list = sortOrders(orders.filter((o) => inTab(o, state.tab, now) && matches(o, state.q)));
+    $('#rows').innerHTML = list.map((o) => rowHTML(o, now)).join('');
+    $('#empty').hidden = list.length > 0;
+  }
+
+  // ---- Render: drawer ----
+  function renderDrawer(now) {
+    const d = $('#drawer');
+    const o = state.openId != null ? byId(state.openId) : null;
+    const open = !!o;
+    d.classList.toggle('is-open', open);
+    d.setAttribute('aria-hidden', String(!open));
+    $('#scrim').hidden = !open;
+    if (!o) { d.innerHTML = ''; return; }
+    const byMember = {};
+    o.items.forEach((i) => { (byMember[i.member] = byMember[i.member] || []).push(i); });
+    const members = [o.host, ...o.group];
+    d.innerHTML = `
+      <header class="drawer-head">
+        <div><h2>Order #${o.id}</h2><p class="sub">Placed ${fmt(o.placedAt)} (${ago(o.placedAt, now)})</p></div>
+        <div class="drawer-head-actions">
+          <button class="icon-btn" type="button" data-act="menu" data-id="${o.id}" aria-haspopup="menu" aria-label="More actions">···</button>
+          <button class="icon-btn" type="button" data-act="close-drawer" aria-label="Close details">✕</button>
+        </div>
+      </header>
+      <div class="drawer-body">
+        <section class="d-sec d-status">${statusHTML(o, now, true)}
+          ${o.status === 'cancelled' ? `<p class="cancel-note">Reason: ${esc(o.cancelNote)}</p>` : ''}</section>
+        <section class="d-sec grid2">
+          <div><h3>Location &amp; Pickup</h3><p class="strong">${esc(o.cafe)}</p><p>${esc(o.station)} · Pickup Bay ${o.bay}</p></div>
+          <div><h3>Pickup Time</h3>${etaHTML(o, now)}
+            <p class="sub">${delaysUsed(o) >= MAX_DELAYS ? 'Delay already used for this order' : 'No delay used yet (max 1)'}</p></div>
+        </section>
+        <section class="d-sec grid2">
+          <div><h3>Serving Style</h3><p>${o.serving === 'Reusable' ? '♻️' : '🥡'} ${esc(o.serving)}</p></div>
+          <div><h3>Trays</h3><p>${o.trays} tray${o.trays === 1 ? '' : 's'} · ${itemCount(o)} items</p></div>
+        </section>
+        <section class="d-sec">
+          <h3>Notes</h3>${o.notes ? `<p class="note-block">“${esc(o.notes)}”</p>` : '<p class="muted">No notes</p>'}
+        </section>
+        <section class="d-sec">
+          <h3>${o.group.length ? `Group (${members.length} people)` : 'Customer'}</h3>
+          ${members.map((m, idx) => `
+            <div class="member">
+              <div class="member-head"><span class="avatar">${esc(initials(m))}</span>
+                <span class="strong">${esc(m)}</span>${idx === 0 && o.group.length ? '<span class="tag">Group Lead</span>' : ''}
+                <span class="sub">Tray ${idx + 1}</span></div>
+              <ul class="items">${(byMember[m] || []).map((i) => `<li><span class="qty">${i.qty}×</span> ${esc(i.name)}</li>`).join('')}</ul>
+            </div>`).join('')}
+        </section>
+        <section class="d-sec">
+          <h3>Activity</h3>
+          <ol class="timeline">${o.history.slice().sort((a, b) => a.at - b.at).map((h) => `<li><span class="sub">${fmt(h.at)}</span> ${esc(h.text)}</li>`).join('')}</ol>
+        </section>
+      </div>`;
+  }
+
+  function renderAll() {
+    const now = new Date();
+    $('#clock').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+    renderKPIs(now);
+    renderTabs(now);
+    renderTable(now);
+    renderDrawer(now);
+  }
+
+  // ---- Toasts ----
+  function toast(msg, undo) {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button type="button" class="btn ghost sm">Undo</button>' : ''}`;
+    $('#toasts').appendChild(el);
+    const kill = () => el.remove();
+    if (undo) el.querySelector('button').addEventListener('click', () => { undo(); kill(); });
+    setTimeout(kill, undo ? 6000 : 3500);
+  }
+
+  const snapshot = (o) => JSON.parse(JSON.stringify(o), (k, v) =>
+    (['placedAt', 'eta', 'readyAt', 'completedAt', 'at'].includes(k) && v ? new Date(v) : v));
+  function restore(snap) {
+    const i = orders.findIndex((o) => o.id === snap.id);
+    if (i > -1) orders[i] = snap;
+    renderAll();
+  }
+
+  // ---- Actions ----
+  function advance(id) {
+    const o = byId(id);
+    const nx = o && NEXT[o.status];
+    if (!nx) return;
+    const snap = snapshot(o);
+    const now = new Date();
+    o.status = nx.to;
+    if (nx.to === 'ready') o.readyAt = now;
+    if (nx.to === 'completed') o.completedAt = now;
+    o.history.push({ at: now, text: nx.log });
+    renderAll();
+    toast(`#${o.id} → ${STATUS[nx.to].label}`, () => restore(snap));
+  }
+
+  function simulateOrder() {
+    const now = new Date();
+    const id = Math.max(...orders.map((o) => o.id)) + 1;
+    const o = window.KDS_DATA.makeOrder(+now, id, { placedAgo: 0 });
+    orders.push(o);
+    state.flash.add(id);
+    setTimeout(() => { state.flash.delete(id); renderAll(); }, 4000);
+    renderAll();
+    toast(`New order #${id} from ${o.host}`);
+  }
+
+  // ---- Context menu ----
+  function openMenu(id, anchor) {
+    const o = byId(id);
+    const m = $('#menu');
+    const canDelay = isActive(o) && delaysUsed(o) < MAX_DELAYS;
+    const delayHint = !isActive(o) ? 'Only before ready' : (canDelay ? '+5m / +10m' : 'Already used (max 1)');
+    const canCancel = o.status !== 'completed' && o.status !== 'cancelled';
+    m.innerHTML = `
+      <button role="menuitem" type="button" data-menu="contact">💬 Contact Customer</button>
+      <button role="menuitem" type="button" data-menu="delay" ${canDelay ? '' : 'disabled'}>⏱️ Push ETA Delay <span class="sub">${delayHint}</span></button>
+      <button role="menuitem" type="button" data-menu="print">🏷️ Print Order Label</button>
+      <hr />
+      <button role="menuitem" type="button" class="danger" data-menu="cancel" ${canCancel ? '' : 'disabled'}>🛑 Cancel Order with Note</button>`;
+    m.hidden = false;
+    state.menuId = id;
+    const r = anchor.getBoundingClientRect();
+    const w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = `${Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8))}px`;
+    m.style.top = `${r.bottom + h + 8 > window.innerHeight ? r.top - h - 4 : r.bottom + 4}px`;
+    m.querySelector('button:not([disabled])').focus();
+  }
+  function closeMenu() { $('#menu').hidden = true; state.menuId = null; }
+
+  // ---- Modals ----
+  function openModal(html, onReady) {
+    const dlg = $('#modal');
+    dlg.innerHTML = html;
+    dlg.showModal();
+    onReady && onReady(dlg);
+  }
+  const closeModal = () => $('#modal').close();
+
+  function delayModal(o) {
+    openModal(`
+      <form method="dialog" class="modal-body" id="delay-form">
+        <h2>Push ETA for #${o.id}</h2>
+        <p class="sub">Current ETA ${fmt(o.eta)}. Each order can be delayed once, and the customer will see the new time.</p>
+        <fieldset><legend>Reason <span class="req">(required)</span></legend>
+          <div class="chips">${DELAY_REASONS.map((r) => `<label class="chip"><input type="radio" name="reason" value="${esc(r)}" /> ${esc(r)}</label>`).join('')}</div>
+        </fieldset>
+        <fieldset><legend>Delay by</legend>
+          <div class="chips">${[5, 10].map((m) => `<label class="chip"><input type="radio" name="mins" value="${m}" ${m === 5 ? 'checked' : ''} /> +${m} min</label>`).join('')}</div>
+        </fieldset>
+        <p class="preview" id="delay-preview"></p>
+        <footer><button type="button" class="btn ghost" data-close>Cancel</button>
+          <button type="submit" class="btn primary" id="delay-submit" disabled>Push ETA</button></footer>
+      </form>`, (dlg) => {
+      const form = dlg.querySelector('form');
+      const sync = () => {
+        const reason = form.reason.value, mins = +form.mins.value;
+        dlg.querySelector('#delay-submit').disabled = !reason;
+        dlg.querySelector('#delay-preview').textContent = reason
+          ? `New ETA: ${fmt(new Date(+o.eta + mins * MIN))} (${reason})` : 'Pick a reason to continue.';
+      };
+      form.addEventListener('change', sync);
+      sync();
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!form.reason.value || delaysUsed(o) >= MAX_DELAYS) return;
+        const snap = snapshot(o);
+        const mins = +form.mins.value;
+        o.eta = new Date(+o.eta + mins * MIN);
+        o.delay = { mins, reason: form.reason.value };
+        o.history.push({ at: new Date(), text: `ETA pushed +${mins}m (${o.delay.reason})` });
+        closeModal();
+        renderAll();
+        toast(`#${o.id} ETA pushed to ${fmt(o.eta)}`, () => restore(snap));
+      });
+    });
+  }
+
+  function cancelModal(o) {
+    openModal(`
+      <form method="dialog" class="modal-body">
+        <h2>Cancel order #${o.id}?</h2>
+        <p class="sub">${esc(o.host)}${o.group.length ? ` and ${o.group.length} others` : ''} will be notified with your note.</p>
+        <div class="chips">${CANCEL_REASONS.map((r) => `<button type="button" class="chip" data-fill="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+        <label class="field"><span>Note to customer <span class="req">(required)</span></span>
+          <textarea name="note" rows="3" placeholder="e.g. Out of stock: Miso Salmon"></textarea></label>
+        <footer><button type="button" class="btn ghost" data-close>Keep order</button>
+          <button type="submit" class="btn danger" id="cancel-submit" disabled>Cancel order</button></footer>
+      </form>`, (dlg) => {
+      const form = dlg.querySelector('form');
+      const ta = form.note;
+      const sync = () => { dlg.querySelector('#cancel-submit').disabled = !ta.value.trim(); };
+      ta.addEventListener('input', sync);
+      dlg.querySelectorAll('[data-fill]').forEach((b) => b.addEventListener('click', () => { ta.value = `${b.dataset.fill}: `; ta.focus(); sync(); }));
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const note = ta.value.trim();
+        if (!note) return;
+        const snap = snapshot(o);
+        o.status = 'cancelled';
+        o.cancelNote = note;
+        o.history.push({ at: new Date(), text: `Cancelled: ${note}` });
+        closeModal();
+        renderAll();
+        toast(`#${o.id} cancelled`, () => restore(snap));
+      });
+      ta.focus();
+    });
+  }
+
+  function labelModal(o) {
+    openModal(`
+      <div class="modal-body">
+        <h2>Print order label</h2>
+        <div class="label-preview">
+          <div class="label-id">#${o.id}</div>
+          <div class="strong">${esc(o.host)}${o.group.length ? ` +${o.group.length}` : ''}</div>
+          <div>${esc(o.cafe)}</div>
+          <div>${esc(o.station)} · Pickup Bay ${o.bay}</div>
+          <div>ETA ${fmt(o.eta)} · ${o.trays} tray${o.trays === 1 ? '' : 's'} · ${esc(o.serving)}</div>
+          ${o.notes ? `<div class="label-note">${esc(o.notes)}</div>` : ''}
+        </div>
+        <footer><button type="button" class="btn ghost" data-close>Close</button>
+          <button type="button" class="btn primary" data-print>🖨️ Print</button></footer>
+      </div>`, (dlg) => {
+      dlg.querySelector('[data-print]').addEventListener('click', () => { closeModal(); toast(`Label for #${o.id} sent to printer (prototype)`); });
+    });
+  }
+
+  function contactModal(o) {
+    openModal(`
+      <form method="dialog" class="modal-body">
+        <h2>Contact ${esc(o.host)}</h2>
+        <p class="sub">Order #${o.id}. The message goes to the host's app notifications.</p>
+        <div class="chips">${['Your order is running a few minutes behind.', 'Your order is ready at Pickup Bay ' + o.bay + '.', 'Please confirm your pickup time.']
+          .map((t) => `<button type="button" class="chip" data-fill="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+        <label class="field"><span>Message</span><textarea name="msg" rows="3"></textarea></label>
+        <footer><button type="button" class="btn ghost" data-close>Cancel</button>
+          <button type="submit" class="btn primary">Send</button></footer>
+      </form>`, (dlg) => {
+      const form = dlg.querySelector('form');
+      dlg.querySelectorAll('[data-fill]').forEach((b) => b.addEventListener('click', () => { form.msg.value = b.dataset.fill; }));
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!form.msg.value.trim()) return;
+        o.history.push({ at: new Date(), text: `Message sent: “${form.msg.value.trim()}”` });
+        closeModal();
+        renderAll();
+        toast(`Message sent to ${o.host} (prototype, nothing is sent)`);
+      });
+    });
+  }
+
+  // ---- Events ----
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    const menuItem = t.closest('[data-menu]');
+    if (menuItem) {
+      const o = byId(state.menuId);
+      closeMenu();
+      ({ contact: contactModal, delay: delayModal, print: labelModal, cancel: cancelModal })[menuItem.dataset.menu](o);
+      return;
+    }
+    if (!t.closest('#menu')) closeMenu();
+
+    const act = t.closest('[data-act]');
+    if (act) {
+      const id = +act.dataset.id;
+      if (act.dataset.act === 'advance') advance(id);
+      else if (act.dataset.act === 'menu') { if (state.menuId === id) closeMenu(); else openMenu(id, act); }
+      else if (act.dataset.act === 'close-drawer') { state.openId = null; renderAll(); }
+      return;
+    }
+    const tab = t.closest('[data-tab]');
+    if (tab) { state.tab = tab.dataset.tab; renderAll(); return; }
+    if (t.closest('[data-close]')) { closeModal(); return; }
+    if (t.id === 'scrim') { state.openId = null; renderAll(); return; }
+    const row = t.closest('tr.row');
+    if (row) { state.openId = +row.dataset.id; renderAll(); }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (!$('#menu').hidden) { closeMenu(); return; }
+      if (state.openId != null && !$('#modal').open) { state.openId = null; renderAll(); }
+    }
+    if (e.key === 'Enter' && e.target.matches('tr.row')) { state.openId = +e.target.dataset.id; renderAll(); }
+  });
+
+  $('#search').addEventListener('input', (e) => { state.q = e.target.value; renderAll(); });
+  $('#btn-sim').addEventListener('click', simulateOrder);
+  $('#btn-reset').addEventListener('click', () => {
+    orders = window.KDS_DATA.seed(new Date());
+    Object.assign(state, { tab: 'all', q: '', openId: null });
+    $('#search').value = '';
+    closeMenu();
+    renderAll();
+    toast('Demo data reset');
+  });
+
+  // Live timers. Skip re-render while a menu or modal is open so it doesn't jump.
+  setInterval(() => {
+    if (!$('#menu').hidden || $('#modal').open) return;
+    renderAll();
+  }, 15000);
+  setInterval(() => { $('#clock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }, 1000);
+
+  renderAll();
+})();
