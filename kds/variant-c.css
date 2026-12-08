@@ -84,9 +84,11 @@ html:has(body.vc) { background: #e8eaed; }
 .vc .pause-banner { background: #fff4e0; color: #6b4000; border-bottom-color: var(--c-warn); padding: 10px 14px; }
 .vc .pause-banner .btn { background: #fff; color: var(--c-ink); border-color: var(--c-line); }
 
-/* Prototype switcher, light theme */
-.vc .proto-btn { background: #fff; border-color: var(--c-line); color: var(--c-ink); border-radius: 8px; }
-.vc .proto-btn[aria-expanded="true"] { border-color: var(--c-sel); }
+/* Prototype switcher bar, light theme */
+.vc .proto-bar { background: #f4f5f7; border-bottom-color: var(--c-line); }
+.vc .proto-note { color: var(--c-muted); }
+.vc .proto-btn { color: var(--c-ink); }
+.vc .proto-btn:hover, .vc .proto-btn[aria-expanded="true"] { background: #e4e6ea; }
 .vc .proto-menu { background: #fff; border-color: var(--c-line); box-shadow: 0 12px 32px rgba(0,0,0,.15); }
 .vc .proto-menu a { color: var(--c-ink); }
 .vc .proto-menu a span { color: var(--c-muted); }

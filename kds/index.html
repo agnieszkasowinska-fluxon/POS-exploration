@@ -7,16 +7,20 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div class="proto-bar">
+    <div class="proto-switch">
+      <button type="button" class="proto-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="proto-menu" data-proto-toggle>Prototype A <span class="caret" aria-hidden="true">▾</span></button>
+      <div class="proto-menu" id="proto-menu" role="menu" aria-label="Switch prototype" hidden>
+        <a role="menuitem" href="index.html" aria-current="page"><b>Prototype A</b><span>Table and board view</span></a>
+        <a role="menuitem" href="variant-b.html"><b>Prototype B</b><span>Ticket rail, Square-style</span></a>
+        <a role="menuitem" href="variant-c.html"><b>Prototype C</b><span>Expo and stations, Toast-style</span></a>
+      </div>
+    </div>
+    <span class="proto-note">KDS prototypes · fake data</span>
+  </div>
   <header class="topbar">
     <div class="brand">
-      <div class="proto-switch">
-        <button type="button" class="proto-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="proto-menu" data-proto-toggle>Prototype A <span class="caret" aria-hidden="true">▾</span></button>
-        <div class="proto-menu" id="proto-menu" role="menu" aria-label="Switch prototype" hidden>
-          <a role="menuitem" href="index.html" aria-current="page"><b>Prototype A</b><span>Table and board view</span></a>
-          <a role="menuitem" href="variant-b.html"><b>Prototype B</b><span>Ticket rail, Square-style</span></a>
-          <a role="menuitem" href="variant-c.html"><b>Prototype C</b><span>Expo and stations, Toast-style</span></a>
-        </div>
-      </div>
+      <span class="logo" aria-hidden="true">🍽️</span>
       <div>
         <h1>Orders</h1>
         <p class="sub">Kitchen Display · Prototype with fake data</p>
