@@ -162,7 +162,7 @@
     return `<tr class="${cls.join(' ')}" data-id="${o.id}" tabindex="0" aria-label="Order ${o.id}, ${esc(o.host)}. Press Enter for details">
       <td><div class="oid">#${o.id}</div><div class="sub">${fmt(o.placedAt)} (${ago(o.placedAt, now)})</div></td>
       <td><div class="host">${esc(o.host)}${o.group.length ? ' <span class="tag">Group Lead</span>' : ''}</div>${avatarsHTML(o)}</td>
-      <td><div class="strong">${itemCount(o)} Item${itemCount(o) === 1 ? '' : 's'} · ${o.trays} Tray${o.trays === 1 ? '' : 's'}</div>
+      <td><div class="strong">${itemCount(o)} Item${itemCount(o) === 1 ? '' : 's'} · ${o.trays} Tray${o.trays === 1 ? '' : 's'}${removedCount(o) ? ` <span class="rm-tag">${removedCount(o)} removed</span>` : ''}</div>
         <div class="sub ellip">${esc(preview)}</div>
         ${o.notes ? `<div class="note-chip" title="${esc(o.notes)}">📝 ${esc(o.notes)}</div>` : ''}</td>
       <td class="eta-cell">${etaHTML(o, now)}</td>
@@ -190,7 +190,7 @@
       <div class="host">${esc(o.host)}${o.group.length ? ` <span class="tag">+${o.group.length}</span>` : ''}</div>
       <div class="sub">${o.station} · Bay ${o.bay}</div>
       <div class="card-eta">${etaHTML(o, now)}</div>
-      <div class="card-items"><span class="strong">${itemCount(o)} Item${itemCount(o) === 1 ? '' : 's'} · ${o.trays} Tray${o.trays === 1 ? '' : 's'}</span>
+      <div class="card-items"><span class="strong">${itemCount(o)} Item${itemCount(o) === 1 ? '' : 's'} · ${o.trays} Tray${o.trays === 1 ? '' : 's'}</span>${removedCount(o) ? ` <span class="rm-tag">${removedCount(o)} removed</span>` : ''}
         <div class="sub ellip">${esc(names.slice(0, 3).join(', '))}${names.length > 3 ? ', ...' : ''}</div></div>
       ${o.notes ? `<div class="note-chip" title="${esc(o.notes)}">📝 ${esc(o.notes)}</div>` : ''}
       ${flags.length ? `<div class="status-line">${flags.join('')}</div>` : ''}
@@ -268,7 +268,7 @@
               <div class="member-head"><span class="avatar">${esc(initials(m))}</span>
                 <span class="strong">${esc(m)}</span>${idx === 0 && o.group.length ? '<span class="tag">Group Lead</span>' : ''}
                 <span class="sub">Tray ${idx + 1}</span></div>
-              <ul class="items">${(byMember[m] || []).map((i) => `<li><span class="qty">${i.qty}×</span> ${esc(i.name)}</li>`).join('')}</ul>
+              <ul class="items">${(byMember[m] || []).map((i) => `<li><span class="qty">${i.qty}×</span> ${esc(i.name)}</li>`).join('')}${removedOf(o, m).map((r) => `<li class="rm-item"><span class="qty">${r.qty}×</span> <s>${esc(r.name)}</s> <span class="rm-tag">Removed · ${esc(r.reason)}</span></li>`).join('')}</ul>
             </div>`).join('')}
         </section>
         <section class="d-sec">
@@ -343,7 +343,8 @@
       <div class="t-items">${members.map((m) => `
         ${o.group.length ? `<div class="t-seat">${esc(m)}</div>` : ''}
         ${(byMember[m] || []).map(([it, idx]) => `<button type="button" class="t-item${it.done ? ' is-done' : ''}" ${open ? `data-item="${idx}" data-id="${o.id}"` : 'disabled'} aria-pressed="${!!it.done}">
-          <span class="t-qty">${it.qty}</span><span class="t-name">${esc(it.name)}</span></button>`).join('')}`).join('')}
+          <span class="t-qty">${it.qty}</span><span class="t-name">${esc(it.name)}</span></button>`).join('')}
+        ${removedOf(o, m).map((r) => `<div class="t-item t-removed"><span class="t-qty">${r.qty}</span><span class="t-name">${esc(r.name)}</span><span class="rm-tag">Removed</span></div>`).join('')}`).join('')}
       </div>
       <footer class="t-foot">${open
         ? `<span>${left} of ${o.items.length} left · ${o.serving}</span><span class="sub">${BANNER_NEXT[o.status]}</span>`
@@ -494,7 +495,8 @@
       <ul class="ct-items">${members.map((m) => `
         ${o.group.length ? `<li class="ct-seat">${esc(m)}</li>` : ''}
         ${(byMember[m] || []).map(([it, idx]) => `<li><button type="button" class="ct-item${it.done ? ' is-done' : ''}${sel && cState.selItem === idx ? ' is-sel' : ''}" data-citem="${idx}" data-id="${o.id}">
-          <span class="ct-check" aria-hidden="true">${it.done ? '✓' : ''}</span><span class="t-qty">${it.qty}</span><span>${esc(it.name)}</span></button></li>`).join('')}`).join('')}
+          <span class="ct-check" aria-hidden="true">${it.done ? '✓' : ''}</span><span class="t-qty">${it.qty}</span><span>${esc(it.name)}</span></button></li>`).join('')}
+        ${removedOf(o, m).map((r) => `<li class="ct-removed"><span class="ct-check" aria-hidden="true">✕</span><span class="t-qty">${r.qty}</span><s>${esc(r.name)}</s><span class="rm-tag">Removed</span></li>`).join('')}`).join('')}
       </ul>
       ${foot}
     </article>`;
@@ -778,6 +780,7 @@
       <button role="menuitem" type="button" data-menu="delay" ${canDelay ? '' : 'disabled'}>⏱️ Push ETA Delay <span class="sub">${delayHint}</span></button>
       <button role="menuitem" type="button" data-menu="print">🏷️ Print Order Label</button>
       <hr />
+      <button role="menuitem" type="button" data-menu="remove" ${canCancel && itemCount(o) > 1 ? '' : 'disabled'}>✂️ Remove Items <span class="sub">${!canCancel ? 'Order is closed' : itemCount(o) > 1 ? 'Partial cancel' : 'Only 1 item left, cancel instead'}</span></button>
       <button role="menuitem" type="button" class="danger" data-menu="cancel" ${canCancel ? '' : 'disabled'}>🛑 Cancel Order with Note</button>`;
     m.hidden = false;
     state.menuId = id;
@@ -869,6 +872,72 @@
     });
   }
 
+  // ---- Remove items (partial cancel) ----
+  const removedOf = (o, m) => (o.removed || []).filter((r) => r.member === m);
+  const removedCount = (o) => (o.removed || []).reduce((n, r) => n + r.qty, 0);
+  function removeModal(o) {
+    const members = [o.host, ...o.group];
+    const rows = o.items.map((it, idx) => [it, idx]);
+    openModal(`
+      <form method="dialog" class="modal-body" id="remove-form">
+        <h2>Remove items from #${o.id}</h2>
+        <p class="sub">The rest of the order stays as it is. To remove everything, use Cancel Order instead.</p>
+        <fieldset><legend>Items to remove</legend>
+          <div class="rm-list">${members.map((m) => {
+            const mine = rows.filter(([it]) => it.member === m);
+            if (!mine.length) return '';
+            return `${o.group.length ? `<div class="rm-seat">${esc(m)}</div>` : ''}${mine.map(([it, idx]) => `
+              <label class="rm-row"><input type="checkbox" name="rm" value="${idx}" />
+                <span class="rm-name">${it.qty > 1 ? `${it.qty}× ` : ''}${esc(it.name)}</span>
+                ${it.qty > 1 ? `<select name="rmqty-${idx}" aria-label="How many ${esc(it.name)} to remove">${Array.from({ length: it.qty }, (_, k) => `<option value="${k + 1}" ${k + 1 === it.qty ? 'selected' : ''}>Remove ${k + 1}</option>`).join('')}</select>` : ''}
+              </label>`).join('')}`;
+          }).join('')}</div>
+        </fieldset>
+        <fieldset><legend>Reason <span class="req">(required)</span></legend>
+          <div class="chips">${CANCEL_REASONS.filter((r) => r !== 'Duplicate order').map((r) => `<label class="chip"><input type="radio" name="reason" value="${esc(r)}" /> ${esc(r)}</label>`).join('')}</div>
+        </fieldset>
+        <p class="preview" id="remove-preview"></p>
+        <footer><button type="button" class="btn ghost" data-close>Keep items</button>
+          <button type="submit" class="btn danger" id="remove-submit" disabled>Remove items</button></footer>
+      </form>`, (dlg) => {
+      const form = dlg.querySelector('form');
+      const picked = () => [...form.querySelectorAll('input[name=rm]:checked')].map((c) => {
+        const idx = +c.value, sel = form.querySelector(`[name="rmqty-${idx}"]`);
+        return { idx, qty: sel ? +sel.value : o.items[idx].qty };
+      });
+      const sync = () => {
+        const p = picked(), n = p.reduce((a, x) => a + x.qty, 0), left = itemCount(o) - n;
+        const reason = form.querySelector('input[name=reason]:checked');
+        dlg.querySelector('#remove-submit').disabled = !n || !left || !reason;
+        dlg.querySelector('#remove-preview').textContent = !n ? 'Pick the items to remove.'
+          : !left ? 'That is every item. Use Cancel Order to cancel the whole order.'
+            : `Removing ${n} item${n === 1 ? '' : 's'}, ${left} stay${left === 1 ? 's' : ''} on the order.${reason ? '' : ' Pick a reason to continue.'}`;
+      };
+      form.addEventListener('change', sync);
+      sync();
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const p = picked(), reason = form.querySelector('input[name=reason]:checked');
+        const n = p.reduce((a, x) => a + x.qty, 0);
+        if (!n || !reason || n >= itemCount(o)) return;
+        const snap = snapshot(o);
+        const now = new Date();
+        o.removed = o.removed || [];
+        p.sort((a, b) => b.idx - a.idx).forEach(({ idx, qty }) => {
+          const it = o.items[idx];
+          o.removed.push({ name: it.name, member: it.member, qty, reason: reason.value, at: now });
+          if (qty >= it.qty) o.items.splice(idx, 1); else it.qty -= qty;
+        });
+        o.trays = new Set(o.items.map((i) => i.member)).size;
+        o.history.push({ at: now, text: `Removed ${n} item${n === 1 ? '' : 's'}: ${o.removed.slice(-p.length).map((r) => `${r.qty}× ${r.name}`).join(', ')} (${reason.value})` });
+        if (VARIANT === 'c' && cState.sel === o.id) cState.selItem = null;
+        closeModal();
+        renderAll();
+        toast(`#${o.id}: removed ${n} item${n === 1 ? '' : 's'}`, () => restore(snap));
+      });
+    });
+  }
+
   function labelModal(o) {
     openModal(`
       <div class="modal-body">
@@ -920,7 +989,7 @@
       const o = byId(state.menuId);
       closeMenu();
       if (menuItem.dataset.menu === 'details') { state.openId = o.id; renderAll(); return; }
-      ({ contact: contactModal, delay: delayModal, print: labelModal, cancel: cancelModal })[menuItem.dataset.menu](o);
+      ({ contact: contactModal, delay: delayModal, print: labelModal, cancel: cancelModal, remove: removeModal })[menuItem.dataset.menu](o);
       return;
     }
     if (!t.closest('#menu')) closeMenu();

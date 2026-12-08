@@ -94,3 +94,7 @@ html:has(body.vc) { background: #e8eaed; }
 .vc .proto-menu a span { color: var(--c-muted); }
 .vc .proto-menu a:hover, .vc .proto-menu a:focus-visible { background: #f4f5f7; }
 .vc .proto-menu a[aria-current="page"]::before { color: var(--c-sel); }
+
+/* Removed items on tickets */
+.ct-removed { display: flex; gap: 8px; align-items: baseline; padding: 6px 8px; color: var(--c-done); }
+.ct-removed .rm-tag { margin-left: auto; color: var(--c-late); }

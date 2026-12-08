@@ -89,3 +89,8 @@ input.num { width: 3.5em; background: var(--bg); color: var(--text); border: 1px
 
 .vb { min-height: 100vh; }
 html:has(body.vb) { background: #0b0c0f; }
+
+/* Removed items on tickets */
+.t-item.t-removed { color: #9a9ea6; cursor: default; }
+.t-item.t-removed .t-name { text-decoration: line-through; }
+.t-item.t-removed .rm-tag { margin-left: auto; color: #c62828; }

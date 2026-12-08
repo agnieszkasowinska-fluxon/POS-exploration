@@ -88,6 +88,16 @@ Every variant has a **Pause new orders** switch in the top bar.
 - Timed pauses end on their own with a toast. Turning the switch off resumes at once, with no confirm.
 - The pause is stored in localStorage (`kds-pause`), so it is shared by A, B and C in the same browser.
 
+## Remove items (partial cancel, all variants)
+
+**Remove Items** in the order's ··· menu takes some items off an order without cancelling it.
+
+- Tick the items to remove. For lines with a quantity over 1, choose how many to remove.
+- A reason is required (Out of stock, Station closed, Customer request).
+- You can't remove every item: the modal points you to Cancel Order instead. Completed and cancelled orders can't be changed.
+- Removed items stay visible, struck through with a "Removed" tag, on the drawer (A) and the tickets (B, C). The table and board show an "N removed" tag. Tray count drops if a person has no items left.
+- The change is logged in the order's activity, and a toast offers Undo.
+
 ## Assumptions (not in the Figma, please review)
 
 | Rule | Value in prototype | Where |
@@ -100,6 +110,7 @@ Every variant has a **Pause new orders** switch in the top bar.
 | Delay reasons | Station Rush, Ingredient Shortage, Equipment Issue, Large Group Order | `data.js` |
 | Cancel quick reasons | Out of stock, Station closed, Customer request, Duplicate order | `app.js` |
 | Pause new orders | 15 / 30 / 60 min or until resumed; optional reason (Kitchen at capacity, Out of key ingredients, Short-staffed, Equipment issue); existing orders unaffected | `app.js` `PAUSE_REASONS` |
+| Remove items | Allowed while Placed, In Prep or Ready; reason required; at least 1 item must stay; customer notification not modelled | `app.js` `removeModal` |
 
 Cafe names other than "Marketplace Borregas" are placeholders. People's names are invented.
 
