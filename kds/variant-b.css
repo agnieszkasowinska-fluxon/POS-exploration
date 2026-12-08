@@ -87,3 +87,6 @@ input.num { width: 3.5em; background: var(--bg); color: var(--text); border: 1px
   .allday { width: 100%; position: static; max-height: none; }
   .rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.vb { min-height: 100vh; }
+html:has(body.vb) { background: #0b0c0f; }

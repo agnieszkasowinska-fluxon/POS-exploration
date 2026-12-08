@@ -45,6 +45,11 @@
   const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) { /* storage blocked */ } };
   const bState = { tab: 'open', highlight: null };
 
+  // ---- Variant C (expo / prep stations) state ----
+  const STATIONS = ['Station A', 'Station B', 'Station C'];
+  const C_WARN_MIN = 8, C_LATE_MIN = 12, C_RECENT_MIN = 30;
+  const cState = { screen: 'expo', sel: null, selItem: null, recent: false, allDay: false, recallStack: [] };
+
   // ---- Helpers ----
   const $ = (sel) => document.querySelector(sel);
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -277,6 +282,7 @@
     const now = new Date();
     $('#clock').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
     if (VARIANT === 'b') { renderB(now); renderDrawer(now); return; }
+    if (VARIANT === 'c') { renderC(now); renderDrawer(now); return; }
     renderKPIs(now);
     renderTabs(now);
     renderView();
@@ -427,6 +433,180 @@
     toast(`#${o.id} recalled`, () => restore(snap));
   }
 
+  // ---- Render: variant C ----
+  const isExpo = () => cState.screen === 'expo';
+  const recentAt = (o) => (isExpo() ? o.completedAt : o.readyAt);
+  function cAge(o, now) {
+    if (o.status === 'completed') return 'done';
+    if (o.status === 'ready') return isExpo() ? (isUncollected(o, now) ? 'late' : 'ready') : 'done';
+    const e = (now - o.placedAt) / MIN;
+    return e >= C_LATE_MIN ? 'late' : e >= C_WARN_MIN ? 'warn' : 'ok';
+  }
+  function cAgeText(o, now) {
+    const sec = Math.max(0, Math.floor((now - o.placedAt) / 1000));
+    return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  }
+  function cTickets(now) {
+    const recentOk = (o) => { const t = recentAt(o); return t && now - t <= C_RECENT_MIN * MIN; };
+    let list;
+    if (isExpo()) {
+      list = orders.filter((o) => ['placed', 'prep', 'ready'].includes(o.status) || (cState.recent && o.status === 'completed' && recentOk(o)));
+    } else {
+      list = orders.filter((o) => o.station === cState.screen &&
+        (isActive(o) || (cState.recent && o.status === 'ready' && recentOk(o))));
+    }
+    const rank = (o) => (o.status === 'completed' || (!isExpo() && o.status === 'ready') ? 1 : 0);
+    return list.sort((a, b) => rank(a) - rank(b) || a.placedAt - b.placedAt);
+  }
+  function cFulfillLabel(o) {
+    if (isExpo()) return o.status === 'ready' ? 'Fulfill (picked up)' : null;
+    return isActive(o) ? 'Fulfill (mark ready)' : null;
+  }
+
+  function cTicketHTML(o, now) {
+    const age = cAge(o, now);
+    const fulfilled = o.status === 'completed' || (!isExpo() && o.status === 'ready');
+    const sel = cState.sel === o.id;
+    const byMember = {};
+    o.items.forEach((it, idx) => { (byMember[it.member] = byMember[it.member] || []).push([it, idx]); });
+    const members = [o.host, ...o.group];
+    const done = o.items.filter((i) => i.done).length;
+    const badges = [];
+    if (isDelayed(o, now)) badges.push('<span class="flag f-red">⏱️ Delayed</span>');
+    if (isUncollected(o, now)) badges.push('<span class="flag f-red">⚠️ Uncollected</span>');
+    if (o.delay) badges.push(`<span class="ct-badge">ETA +${o.delay.mins}m · ${esc(o.delay.reason)}</span>`);
+    let foot = '';
+    if (isExpo()) {
+      foot = o.status === 'ready' ? `<footer class="ct-foot ok">✓ Ready · Pickup Bay ${o.bay}</footer>`
+        : o.status === 'completed' ? `<footer class="ct-foot">Picked up ${fmt(o.completedAt)}</footer>`
+          : `<footer class="ct-foot">In kitchen · ${esc(o.station)} · ${done}/${o.items.length} items done</footer>`;
+    } else if (fulfilled) {
+      foot = `<footer class="ct-foot">Fulfilled ${fmt(o.readyAt)}</footer>`;
+    }
+    return `<article class="ct age-${age}${sel ? ' sel' : ''}${fulfilled ? ' fulfilled' : ''}${state.flash.has(o.id) ? ' r-new' : ''}" data-cid="${o.id}" tabindex="0"
+        aria-label="Order ${o.id}, ${esc(o.host)}. Tap to select, double tap to fulfill" aria-selected="${sel}">
+      <header class="ct-head">
+        <div class="ct-row"><span class="ct-num">#${o.id}</span><span class="ct-age" data-ctimer="${o.id}">${fulfilled ? 'Done' : cAgeText(o, now)}</span></div>
+        <div class="ct-row ct-sub"><span>Pickup · ${esc(o.host)}${o.group.length ? ` +${o.group.length}` : ''}</span><span>Due ${fmt(o.eta)}</span></div>
+      </header>
+      ${badges.length ? `<div class="ct-badges">${badges.join('')}</div>` : ''}
+      ${o.notes ? `<div class="ct-note">${esc(o.notes)}</div>` : ''}
+      <ul class="ct-items">${members.map((m) => `
+        ${o.group.length ? `<li class="ct-seat">${esc(m)}</li>` : ''}
+        ${(byMember[m] || []).map(([it, idx]) => `<li><button type="button" class="ct-item${it.done ? ' is-done' : ''}${sel && cState.selItem === idx ? ' is-sel' : ''}" data-citem="${idx}" data-id="${o.id}">
+          <span class="ct-check" aria-hidden="true">${it.done ? '✓' : ''}</span><span class="t-qty">${it.qty}</span><span>${esc(it.name)}</span></button></li>`).join('')}`).join('')}
+      </ul>
+      ${foot}
+    </article>`;
+  }
+
+  function renderC(now) {
+    $('#stations').innerHTML = [['expo', 'Expo'], ...STATIONS.map((st) => [st, st])].map(([key, label]) => {
+      const n = key === 'expo' ? orders.filter((o) => ['placed', 'prep', 'ready'].includes(o.status)).length
+        : orders.filter((o) => o.station === key && isActive(o)).length;
+      return `<button role="tab" type="button" data-screen="${esc(key)}" aria-selected="${cState.screen === key}">${label}<span class="count">${n}</span></button>`;
+    }).join('');
+    document.querySelector('[data-recent]').setAttribute('aria-pressed', String(cState.recent));
+    document.querySelector('[data-cview]').setAttribute('aria-pressed', String(cState.allDay));
+    document.querySelector('[data-recall-last]').disabled = !cState.recallStack.length;
+    $('#hint').textContent = cState.allDay
+      ? `All Day: items still to make on ${isExpo() ? 'all stations' : cState.screen}. Tap a dish to see its tickets.`
+      : isExpo()
+        ? 'Expo: tickets turn green when the station marks them ready. Double tap a ready ticket to fulfill it as picked up.'
+        : `${cState.screen}: tap an item to select it, double tap a ticket to fulfill it (mark ready).`;
+    const grid = $('#cgrid');
+    if (cState.allDay) {
+      const counts = {};
+      orders.filter((o) => isActive(o) && (isExpo() || o.station === cState.screen))
+        .forEach((o) => o.items.forEach((i) => { if (!i.done) counts[i.name] = (counts[i.name] || 0) + i.qty; }));
+      const rows = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      grid.className = 'vc-grid vc-allday';
+      grid.innerHTML = rows.length ? rows.map(([name, n]) => `<button type="button" class="ad-tile" data-adfilter="${esc(name)}"><span class="ad-big">${n}</span><span>${esc(name)}</span></button>`).join('')
+        : '<p class="rail-empty">Nothing left to make.</p>';
+    } else {
+      const list = cTickets(now);
+      grid.className = 'vc-grid';
+      grid.innerHTML = list.length ? list.map((o) => cTicketHTML(o, now)).join('') : '<p class="rail-empty">No tickets on this screen.</p>';
+    }
+    renderCBar();
+  }
+
+  function renderCBar() {
+    const bar = $('#cbar');
+    const o = cState.sel != null ? byId(cState.sel) : null;
+    if (!o || cState.allDay) { bar.hidden = true; bar.innerHTML = ''; return; }
+    const label = cFulfillLabel(o);
+    const it = cState.selItem != null ? o.items[cState.selItem] : null;
+    const canItem = !isExpo() && isActive(o) && it && !it.done;
+    const canUnfulfill = o.status === 'completed' || (!isExpo() && o.status === 'ready');
+    bar.hidden = false;
+    bar.innerHTML = `
+      <span class="cb-title">#${o.id}${it ? ` · ${esc(it.name)}` : ''}</span>
+      ${label ? `<button type="button" class="btn primary" data-cfulfill="${o.id}">✓ ${label}</button>` : ''}
+      ${!isExpo() && isActive(o) ? `<button type="button" class="btn" data-citemfulfill="${o.id}" ${canItem ? '' : 'disabled'}>Fulfill item</button>` : ''}
+      ${!isExpo() && o.status === 'placed' ? `<button type="button" class="btn" data-cstart="${o.id}">Start prep</button>` : ''}
+      ${canUnfulfill ? `<button type="button" class="btn" data-cunfulfill="${o.id}">↩ Unfulfill</button>` : ''}
+      ${isExpo() && isActive(o) ? '<span class="sub">Waiting on station</span>' : ''}
+      <button type="button" class="btn" data-cdetails="${o.id}">Order details</button>
+      <button type="button" class="btn" data-act="menu" data-id="${o.id}" aria-haspopup="menu">··· More</button>
+      <button type="button" class="btn ghost" data-cdeselect>✕</button>`;
+  }
+
+  function cFulfill(id) {
+    const o = byId(id);
+    if (!o || !cFulfillLabel(o)) return;
+    const snap = snapshot(o);
+    const now = new Date();
+    if (isExpo()) {
+      o.status = 'completed'; o.completedAt = now;
+      o.history.push({ at: now, text: 'Fulfilled at Expo (picked up)' });
+    } else {
+      o.status = 'ready'; o.readyAt = now;
+      o.items.forEach((i) => { i.done = true; });
+      o.history.push({ at: now, text: `Fulfilled at ${o.station} (ready)` });
+    }
+    cState.recallStack.push(o.id);
+    cState.sel = null; cState.selItem = null;
+    renderAll();
+    toast(`#${o.id} fulfilled`, () => { restore(snap); cState.recallStack = cState.recallStack.filter((x) => x !== o.id); renderAll(); });
+  }
+
+  function cFulfillItem(id) {
+    const o = byId(id);
+    const it = o && o.items[cState.selItem];
+    if (!it || it.done || !isActive(o)) return;
+    const now = new Date();
+    it.done = true;
+    if (o.status === 'placed') { o.status = 'prep'; o.history.push({ at: now, text: 'Prep started' }); }
+    if (o.items.every((i) => i.done)) { cFulfill(id); return; }
+    const next = o.items.findIndex((i) => !i.done);
+    cState.selItem = next > -1 ? next : null;
+    renderAll();
+  }
+
+  function cUnfulfill(id) {
+    const o = byId(id);
+    if (!o) return;
+    const now = new Date();
+    if (o.status === 'completed') { o.status = 'ready'; delete o.completedAt; o.readyAt = o.readyAt || now; o.history.push({ at: now, text: 'Unfulfilled at Expo (back to ready)' }); }
+    else if (o.status === 'ready') { o.status = 'prep'; delete o.readyAt; o.history.push({ at: now, text: `Unfulfilled at ${o.station} (back to prep)` }); }
+    else return;
+    cState.recallStack = cState.recallStack.filter((x) => x !== id);
+    renderAll();
+    toast(`#${o.id} back on the screen`);
+  }
+
+  function tickC(now) {
+    document.querySelectorAll('[data-ctimer]').forEach((el) => {
+      const o = byId(+el.dataset.ctimer);
+      if (!o || el.textContent === 'Done') return;
+      el.textContent = cAgeText(o, now);
+      const card = el.closest('.ct');
+      const a = cAge(o, now);
+      if (!card.classList.contains(`age-${a}`)) card.className = card.className.replace(/age-\S+/, `age-${a}`);
+    });
+  }
+
   // ---- Toasts ----
   function toast(msg, undo) {
     const el = document.createElement('div');
@@ -495,7 +675,7 @@
     const canDelay = isActive(o) && delaysUsed(o) < MAX_DELAYS;
     const delayHint = !isActive(o) ? 'Only before ready' : (canDelay ? '+5m / +10m' : 'Already used (max 1)');
     const canCancel = o.status !== 'completed' && o.status !== 'cancelled';
-    m.innerHTML = `${VARIANT === 'b' ? '<button role="menuitem" type="button" data-menu="details">📋 Order details</button>' : ''}
+    m.innerHTML = `${VARIANT !== 'a' ? '<button role="menuitem" type="button" data-menu="details">📋 Order details</button>' : ''}
       <button role="menuitem" type="button" data-menu="contact">💬 Contact Customer</button>
       <button role="menuitem" type="button" data-menu="delay" ${canDelay ? '' : 'disabled'}>⏱️ Push ETA Delay <span class="sub">${delayHint}</span></button>
       <button role="menuitem" type="button" data-menu="print">🏷️ Print Order Label</button>
@@ -661,6 +841,24 @@
       const hl = t.closest('[data-highlight]');
       if (hl) { bState.highlight = hl.dataset.highlight && hl.dataset.highlight !== bState.highlight ? hl.dataset.highlight : null; renderAll(); return; }
     }
+    if (VARIANT === 'c') {
+      const g = (sel) => t.closest(sel);
+      let el;
+      if ((el = g('[data-screen]'))) { cState.screen = el.dataset.screen; cState.sel = null; cState.selItem = null; renderAll(); return; }
+      if (g('[data-recent]')) { cState.recent = !cState.recent; renderAll(); return; }
+      if (g('[data-cview]')) { cState.allDay = !cState.allDay; renderAll(); return; }
+      if (g('[data-recall-last]')) { const id = cState.recallStack.pop(); if (id != null) { const o = byId(id); if (o && (isExpo() ? o.status !== 'completed' : o.station !== cState.screen)) cState.screen = o.status === 'completed' ? 'expo' : o.station; cUnfulfill(id); } return; }
+      if ((el = g('[data-adfilter]'))) { cState.allDay = false; renderAll(); const name = el.dataset.adfilter;
+        document.querySelectorAll('.ct').forEach((c) => { const o = byId(+c.dataset.cid); if (o.items.some((i) => i.name === name && !i.done)) c.classList.add('hl'); }); return; }
+      if ((el = g('[data-cfulfill]'))) { cFulfill(+el.dataset.cfulfill); return; }
+      if ((el = g('[data-citemfulfill]'))) { cFulfillItem(+el.dataset.citemfulfill); return; }
+      if ((el = g('[data-cstart]'))) { advance(+el.dataset.cstart); return; }
+      if ((el = g('[data-cunfulfill]'))) { cUnfulfill(+el.dataset.cunfulfill); cState.sel = null; renderAll(); return; }
+      if ((el = g('[data-cdetails]'))) { state.openId = +el.dataset.cdetails; renderAll(); return; }
+      if (g('[data-cdeselect]')) { cState.sel = null; cState.selItem = null; renderAll(); return; }
+      if ((el = g('[data-citem]'))) { cState.sel = +el.dataset.id; cState.selItem = +el.dataset.citem; renderAll(); return; }
+      if ((el = g('.ct'))) { const id = +el.dataset.cid; if (cState.sel !== id) { cState.sel = id; cState.selItem = null; renderAll(); } return; }
+    }
     const act = t.closest('[data-act]');
     if (act) {
       const id = +act.dataset.id;
@@ -684,7 +882,19 @@
     if (row) { state.openId = +row.dataset.id; renderAll(); }
   });
 
+  document.addEventListener('dblclick', (e) => {
+    if (VARIANT !== 'c') return;
+    const card = e.target.closest('.ct');
+    if (card) cFulfill(+card.dataset.cid);
+  });
+
   document.addEventListener('keydown', (e) => {
+    if (VARIANT === 'c' && e.target.matches && e.target.matches('.ct')) {
+      if (e.key === 'Enter') { cState.sel = +e.target.dataset.cid; cState.selItem = null; renderAll(); return; }
+    }
+    if (VARIANT === 'c' && e.key === 'Escape' && cState.sel != null && $('#menu').hidden && !$('#modal').open && state.openId == null) {
+      cState.sel = null; cState.selItem = null; renderAll(); return;
+    }
     if (e.key === 'Escape') {
       if (!$('#menu').hidden) { closeMenu(); return; }
       if (state.openId != null && !$('#modal').open) { state.openId = null; renderAll(); }
@@ -742,6 +952,7 @@
     const now = new Date();
     $('#clock').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
     if (VARIANT === 'b') tickB(now);
+    if (VARIANT === 'c') tickC(now);
   }, 1000);
 
   renderAll();

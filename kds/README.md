@@ -33,8 +33,8 @@ Then open http://localhost:8765.
 
 A second layout, styled after common commercial KDS screens such as Square KDS: one ticket per order in a
 column grid, oldest first. It is "in the style of", not a copy: no Square branding, and the colours and
-details are my own. Switch between the two with the **Variant A / Variant B** link in the top bar.
-Both variants use the same fake data, actions and rules.
+details are my own. Switch between variants with the links in the top bar.
+All variants use the same fake data, actions and rules.
 
 - **Ticket header** shows host and group size, a running timer, order #, trays, pickup bay and ETA.
   Its colour follows the timer: green, then yellow after 10 min, then red after 15 min (time since placed).
@@ -50,6 +50,29 @@ Both variants use the same fake data, actions and rules.
 
 Assumptions specific to Variant B: the 10 and 15 minute thresholds, and colouring by time since placed by
 default (the Figma focuses on pickup ETA, which is available as a setting).
+
+## Variant C: expo and prep stations (`variant-c.html`)
+
+A third layout in the spirit of Toast-style KDS screens: a light screen per station plus an Expo screen,
+age-coloured ticket headers, and a select-then-act bar. "In the spirit of", not a copy: no Toast branding,
+and the colours and layout details are my own.
+
+- **Screens**: Expo, Station A, Station B, Station C (each order belongs to one station in the fake data).
+- **Station screens** show that station's Placed and In Prep tickets. Tap an item to select it, then
+  **Fulfill item**. When every item is fulfilled, the ticket is fulfilled (marked Ready) automatically.
+  **Double tap** a ticket, or use **Fulfill (mark ready)** in the bar, to fulfill the whole ticket.
+- **Expo screen** shows every open ticket. Tickets still in the kitchen show which station and how many items are done.
+  Ready tickets get a green footer with the pickup bay. Fulfill a ready ticket at Expo to mark it picked up.
+- **Ticket header colour** by age since placed: dark under 8 min, amber from 8 min, red from 12 min. On Expo, ready tickets are green.
+- **Recently fulfilled** toggle shows tickets fulfilled on that screen in the last 30 minutes, with **Unfulfill**.
+  **Recall** brings back the last fulfilled ticket.
+- **All Day** replaces the tickets with large counts per dish for the current screen. Tap a dish to return to the
+  tickets with every ticket that still needs it highlighted.
+- The action bar also has **Order details** and **··· More** (delay, cancel, contact, print label).
+
+Assumptions specific to Variant C: the 8 and 12 minute thresholds, the 30 minute recently-fulfilled window,
+fulfilling at a station means "Ready" and fulfilling at Expo means "Picked up", and fulfilling the first item
+moves a Placed order to In Prep.
 
 ## Assumptions (not in the Figma, please review)
 

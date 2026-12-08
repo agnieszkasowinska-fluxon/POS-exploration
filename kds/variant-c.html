@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KDS Prototype · Variant C</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="variant-c.css" />
+</head>
+<body data-variant="c" class="vc">
+  <header class="vc-top">
+    <div class="vc-stations" role="tablist" aria-label="Screen" id="stations"></div>
+    <span class="clock" id="clock"></span>
+    <div class="vc-right">
+      <button class="vc-tog" type="button" data-recent aria-pressed="false">Recently fulfilled</button>
+      <button class="vc-tog" type="button" data-recall-last>↩ Recall</button>
+      <button class="vc-tog" type="button" data-cview aria-pressed="false">All Day</button>
+      <button class="vc-tog primary" id="btn-sim" type="button">+ Simulate</button>
+      <span class="vc-links"><a href="index.html">A</a><a href="variant-b.html">B</a></span>
+    </div>
+  </header>
+
+  <p class="vc-hint" id="hint"></p>
+  <main class="vc-grid" id="cgrid" aria-label="Tickets"></main>
+
+  <div class="vc-bar" id="cbar" hidden></div>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="Order details" aria-hidden="true"></aside>
+  <div class="menu" id="menu" role="menu" hidden></div>
+  <dialog class="modal" id="modal"></dialog>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
