@@ -9,7 +9,14 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="logo" aria-hidden="true">🍽️</span>
+      <div class="proto-switch">
+        <button type="button" class="proto-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="proto-menu" data-proto-toggle>Prototype A <span class="caret" aria-hidden="true">▾</span></button>
+        <div class="proto-menu" id="proto-menu" role="menu" aria-label="Switch prototype" hidden>
+          <a role="menuitem" href="index.html" aria-current="page"><b>Prototype A</b><span>Table and board view</span></a>
+          <a role="menuitem" href="variant-b.html"><b>Prototype B</b><span>Ticket rail, Square-style</span></a>
+          <a role="menuitem" href="variant-c.html"><b>Prototype C</b><span>Expo and stations, Toast-style</span></a>
+        </div>
+      </div>
       <div>
         <h1>Orders</h1>
         <p class="sub">Kitchen Display · Prototype with fake data</p>
@@ -17,8 +24,6 @@
     </div>
     <div class="topbar-right">
       <span class="clock" id="clock" aria-live="off"></span>
-      <a class="btn ghost" href="variant-b.html" style="text-decoration:none;color:inherit">Variant B</a>
-      <a class="btn ghost" href="variant-c.html" style="text-decoration:none;color:inherit">Variant C</a>
       <button class="pause-tog" type="button" role="switch" aria-checked="false" data-pause><span class="track" aria-hidden="true"><span class="knob"></span></span><span>Pause new orders</span></button>
       <button class="btn ghost" id="btn-reset" type="button">Reset demo</button>
       <button class="btn primary" id="btn-sim" type="button">+ Simulate new order</button>

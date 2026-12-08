@@ -14,7 +14,6 @@
 .lg.tone-green { background: var(--t-green); } .lg.tone-yellow { background: var(--t-yellow); color: #1b1600; }
 .lg.tone-red { background: var(--t-red); } .lg.tone-ready { background: var(--t-ready); }
 .vb-right { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.vb-right a.btn { text-decoration: none; color: var(--text); }
 .btn[aria-pressed="true"] { background: #2a2f3a; }
 
 .vb-main { display: flex; gap: 12px; padding: 12px; align-items: flex-start; }

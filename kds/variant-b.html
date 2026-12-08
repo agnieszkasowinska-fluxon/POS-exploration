@@ -9,6 +9,14 @@
 </head>
 <body data-variant="b" class="vb">
   <header class="vb-top">
+    <div class="proto-switch">
+      <button type="button" class="proto-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="proto-menu" data-proto-toggle>Prototype B <span class="caret" aria-hidden="true">▾</span></button>
+      <div class="proto-menu" id="proto-menu" role="menu" aria-label="Switch prototype" hidden>
+        <a role="menuitem" href="index.html"><b>Prototype A</b><span>Table and board view</span></a>
+        <a role="menuitem" href="variant-b.html" aria-current="page"><b>Prototype B</b><span>Ticket rail, Square-style</span></a>
+        <a role="menuitem" href="variant-c.html"><b>Prototype C</b><span>Expo and stations, Toast-style</span></a>
+      </div>
+    </div>
     <div class="vb-tabs" role="tablist" aria-label="Tickets">
       <button role="tab" type="button" data-btab="open" aria-selected="true">Open <span class="count" id="cnt-open">0</span></button>
       <button role="tab" type="button" data-btab="completed" aria-selected="false">Completed <span class="count" id="cnt-done">0</span></button>
@@ -20,8 +28,6 @@
       <button class="btn ghost" type="button" data-settings>⚙ Settings</button>
       <button class="pause-tog" type="button" role="switch" aria-checked="false" data-pause><span class="track" aria-hidden="true"><span class="knob"></span></span><span>Pause new orders</span></button>
       <button class="btn primary" id="btn-sim" type="button">+ Simulate order</button>
-      <a class="btn ghost" href="index.html">Variant A</a>
-      <a class="btn ghost" href="variant-c.html">Variant C</a>
     </div>
   </header>
 

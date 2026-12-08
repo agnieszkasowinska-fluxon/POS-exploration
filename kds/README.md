@@ -15,6 +15,10 @@ cd kds && python3 -m http.server 8765
 
 Then open http://localhost:8765.
 
+## Switching prototypes
+
+The top left corner of every page shows the current prototype name (**Prototype A**, **B** or **C**). Click it to open a dropdown and switch to another prototype. The dropdown works with the keyboard too: arrow keys move between options, and Escape closes it.
+
 ## What you can click
 
 - **KPI cards**: Pending orders, In prep, Upcoming demand (trays due in the next 30 min), Action required. Clicking a card filters the table.
@@ -33,7 +37,7 @@ Then open http://localhost:8765.
 
 A second layout, styled after common commercial KDS screens such as Square KDS: one ticket per order in a
 column grid, oldest first. It is "in the style of", not a copy: no Square branding, and the colours and
-details are my own. Switch between variants with the links in the top bar.
+details are my own. Switch between variants with the prototype switcher in the top left corner.
 All variants use the same fake data, actions and rules.
 
 - **Ticket header** shows host and group size, a running timer, order #, trays, pickup bay and ETA.
