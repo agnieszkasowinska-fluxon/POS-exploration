@@ -78,3 +78,11 @@
 
 .vc { min-height: 100vh; }
 html:has(body.vc) { background: #e8eaed; }
+
+/* Pause toggle and banner, light theme */
+.vc .pause-tog { background: #fff; border-color: var(--c-line); color: var(--c-ink); border-radius: 8px; padding: 8px 12px; }
+.vc .pause-tog .track { background: #c9ced6; }
+.vc .pause-tog[aria-checked="true"] { background: #fff4e0; border-color: var(--c-warn); color: #8a5200; }
+.vc .pause-tog[aria-checked="true"] .track { background: var(--c-warn); }
+.vc .pause-banner { background: #fff4e0; color: #6b4000; border-bottom-color: var(--c-warn); padding: 10px 14px; }
+.vc .pause-banner .btn { background: #fff; color: var(--c-ink); border-color: var(--c-line); }

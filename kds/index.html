@@ -19,10 +19,13 @@
       <span class="clock" id="clock" aria-live="off"></span>
       <a class="btn ghost" href="variant-b.html" style="text-decoration:none;color:inherit">Variant B</a>
       <a class="btn ghost" href="variant-c.html" style="text-decoration:none;color:inherit">Variant C</a>
+      <button class="pause-tog" type="button" role="switch" aria-checked="false" data-pause><span class="track" aria-hidden="true"><span class="knob"></span></span><span>Pause new orders</span></button>
       <button class="btn ghost" id="btn-reset" type="button">Reset demo</button>
       <button class="btn primary" id="btn-sim" type="button">+ Simulate new order</button>
     </div>
   </header>
+
+  <div class="pause-banner" id="pause-banner" role="status" hidden><span aria-hidden="true">⏸</span><span id="pause-text"></span><button class="btn sm" type="button" data-resume>Resume now</button></div>
 
   <main>
     <section class="kpis" id="kpis" aria-label="Key metrics"></section>

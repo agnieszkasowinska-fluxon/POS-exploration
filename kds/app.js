@@ -658,6 +658,7 @@
   }
 
   function simulateOrder() {
+    if (pause) { toast('New orders are paused. Resume to receive orders again.'); return; }
     const now = new Date();
     const id = Math.max(...orders.map((o) => o.id)) + 1;
     const o = window.KDS_DATA.makeOrder(+now, id, { placedAgo: 0 });
@@ -667,6 +668,81 @@
     renderAll();
     toast(`New order #${id} from ${o.host}`);
   }
+
+  // ---- Pause new orders ----
+  // Shared across variants through localStorage, so pausing in A also shows as paused in B and C.
+  const PAUSE_KEY = 'kds-pause';
+  const PAUSE_REASONS = ['Kitchen at capacity', 'Out of key ingredients', 'Short-staffed', 'Equipment issue'];
+  let pause = null; // { since, until (ms or null = until resumed), reason }
+  const loadPause = () => {
+    try { pause = JSON.parse(localStorage.getItem(PAUSE_KEY) || 'null'); } catch (e) { pause = null; }
+    if (pause && pause.until && pause.until <= Date.now()) pause = null;
+  };
+  const savePause = () => {
+    try { pause ? localStorage.setItem(PAUSE_KEY, JSON.stringify(pause)) : localStorage.removeItem(PAUSE_KEY); } catch (e) { /* storage blocked */ }
+  };
+  const mmss = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+  function renderPause(now = Date.now()) {
+    const on = !!pause;
+    document.querySelectorAll('[data-pause]').forEach((b) => b.setAttribute('aria-checked', String(on)));
+    const banner = $('#pause-banner');
+    banner.hidden = !on;
+    const sim = $('#btn-sim');
+    sim.disabled = on;
+    sim.title = on ? 'New orders are paused' : '';
+    if (!on) return;
+    const why = pause.reason ? ` · ${pause.reason}` : '';
+    $('#pause-text').textContent = pause.until
+      ? `New orders paused${why}. Resumes at ${fmt(new Date(pause.until))} (${mmss(pause.until - now)} left). Orders already in the queue are not affected.`
+      : `New orders paused${why}, until you resume. Orders already in the queue are not affected.`;
+  }
+  function resumeOrders(auto) {
+    if (!pause) return;
+    pause = null;
+    savePause();
+    renderPause();
+    toast(auto ? 'Pause ended. New orders are coming in again.' : 'New orders resumed');
+  }
+  function pauseModal() {
+    openModal(`
+      <form method="dialog" class="modal-body" id="pause-form">
+        <h2>Pause new orders?</h2>
+        <p class="sub">Customers can't place new orders while paused. Orders already in the queue stay on screen and can be worked as usual.</p>
+        <fieldset><legend>Pause for</legend>
+          <div class="chips">${[[15, '15 min'], [30, '30 min'], [60, '1 hour'], [0, 'Until I resume']].map(([v, l]) =>
+            `<label class="chip"><input type="radio" name="mins" value="${v}" ${v === 30 ? 'checked' : ''} /> ${l}</label>`).join('')}</div>
+        </fieldset>
+        <fieldset><legend>Reason <span class="sub">(optional)</span></legend>
+          <div class="chips">${PAUSE_REASONS.map((r) => `<label class="chip"><input type="radio" name="reason" value="${esc(r)}" /> ${esc(r)}</label>`).join('')}</div>
+        </fieldset>
+        <p class="preview" id="pause-preview"></p>
+        <footer><button type="button" class="btn ghost" data-close>Keep accepting</button>
+          <button type="submit" class="btn primary">Pause orders</button></footer>
+      </form>`, (dlg) => {
+      const form = dlg.querySelector('form');
+      const sync = () => {
+        const mins = +form.mins.value;
+        dlg.querySelector('#pause-preview').textContent = mins
+          ? `Orders resume automatically at ${fmt(new Date(Date.now() + mins * MIN))}.`
+          : 'Orders stay paused until someone taps Resume.';
+      };
+      form.addEventListener('change', sync);
+      sync();
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const mins = +form.mins.value;
+        pause = { since: Date.now(), until: mins ? Date.now() + mins * MIN : null, reason: form.reason.value || '' };
+        savePause();
+        closeModal();
+        renderPause();
+        toast(mins ? `New orders paused for ${mins >= 60 ? '1 hour' : mins + ' min'}` : 'New orders paused until you resume');
+      });
+    });
+  }
+  document.querySelectorAll('[data-pause]').forEach((b) => b.addEventListener('click', () => (pause ? resumeOrders(false) : pauseModal())));
+  $('#pause-banner [data-resume]').addEventListener('click', () => resumeOrders(false));
+  window.addEventListener('storage', (e) => { if (e.key === PAUSE_KEY) { loadPause(); renderPause(); } });
+  loadPause();
 
   // ---- Context menu ----
   function openMenu(id, anchor) {
@@ -953,7 +1029,10 @@
     $('#clock').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
     if (VARIANT === 'b') tickB(now);
     if (VARIANT === 'c') tickC(now);
+    if (pause && pause.until && +now >= pause.until) resumeOrders(true);
+    else if (pause) renderPause(+now);
   }, 1000);
 
   renderAll();
+  renderPause();
 })();

@@ -18,11 +18,14 @@
       <span class="clock" id="clock"></span>
       <button class="btn ghost" type="button" data-allday-toggle aria-pressed="true">All Day</button>
       <button class="btn ghost" type="button" data-settings>⚙ Settings</button>
+      <button class="pause-tog" type="button" role="switch" aria-checked="false" data-pause><span class="track" aria-hidden="true"><span class="knob"></span></span><span>Pause new orders</span></button>
       <button class="btn primary" id="btn-sim" type="button">+ Simulate order</button>
       <a class="btn ghost" href="index.html">Variant A</a>
       <a class="btn ghost" href="variant-c.html">Variant C</a>
     </div>
   </header>
+
+  <div class="pause-banner" id="pause-banner" role="status" hidden><span aria-hidden="true">⏸</span><span id="pause-text"></span><button class="btn sm" type="button" data-resume>Resume now</button></div>
 
   <main class="vb-main">
     <section class="rail" id="rail" aria-label="Tickets"></section>

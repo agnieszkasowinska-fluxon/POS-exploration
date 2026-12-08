@@ -213,3 +213,17 @@ table.orders { width: 100%; border-collapse: collapse; table-layout: fixed; }
 @media (max-width: 1000px) {
   .kpis { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ---- Pause new orders (all variants) ---- */
+.pause-tog { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: transparent;
+  border-radius: 10px; padding: 7px 12px; font-weight: 600; white-space: nowrap; }
+.pause-tog .track { position: relative; width: 34px; height: 20px; border-radius: 999px; background: var(--line); transition: background .15s; flex: none; }
+.pause-tog .knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.pause-tog[aria-checked="true"] { border-color: var(--amber); color: var(--amber); }
+.pause-tog[aria-checked="true"] .track { background: var(--amber); }
+.pause-tog[aria-checked="true"] .knob { transform: translateX(14px); }
+.pause-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 24px; font-weight: 600;
+  background: #3a2a0e; color: #ffd79a; border-bottom: 1px solid var(--amber); }
+.pause-banner[hidden] { display: none; }
+.pause-banner .btn { margin-left: auto; }
+@media (prefers-reduced-motion: reduce) { .pause-tog .track, .pause-tog .knob { transition: none; } }

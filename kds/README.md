@@ -74,6 +74,16 @@ Assumptions specific to Variant C: the 8 and 12 minute thresholds, the 30 minute
 fulfilling at a station means "Ready" and fulfilling at Expo means "Picked up", and fulfilling the first item
 moves a Placed order to In Prep.
 
+## Pause new orders (all variants)
+
+Every variant has a **Pause new orders** switch in the top bar.
+
+- Turning it on opens a short confirm: pause for 15 min, 30 min, 1 hour, or until you resume, with an optional reason.
+- While paused, a banner shows the reason, when orders resume, and a countdown, with a **Resume now** button. Simulating a new order is disabled.
+- Orders already in the queue are not affected and can be worked as usual.
+- Timed pauses end on their own with a toast. Turning the switch off resumes at once, with no confirm.
+- The pause is stored in localStorage (`kds-pause`), so it is shared by A, B and C in the same browser.
+
 ## Assumptions (not in the Figma, please review)
 
 | Rule | Value in prototype | Where |
@@ -85,6 +95,7 @@ moves a Placed order to In Prep.
 | Trays per order | one tray per person in the order | `data.js` |
 | Delay reasons | Station Rush, Ingredient Shortage, Equipment Issue, Large Group Order | `data.js` |
 | Cancel quick reasons | Out of stock, Station closed, Customer request, Duplicate order | `app.js` |
+| Pause new orders | 15 / 30 / 60 min or until resumed; optional reason (Kitchen at capacity, Out of key ingredients, Short-staffed, Equipment issue); existing orders unaffected | `app.js` `PAUSE_REASONS` |
 
 Cafe names other than "Marketplace Borregas" are placeholders. People's names are invented.
 

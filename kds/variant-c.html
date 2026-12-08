@@ -15,10 +15,13 @@
       <button class="vc-tog" type="button" data-recent aria-pressed="false">Recently fulfilled</button>
       <button class="vc-tog" type="button" data-recall-last>↩ Recall</button>
       <button class="vc-tog" type="button" data-cview aria-pressed="false">All Day</button>
+      <button class="pause-tog" type="button" role="switch" aria-checked="false" data-pause><span class="track" aria-hidden="true"><span class="knob"></span></span><span>Pause new orders</span></button>
       <button class="vc-tog primary" id="btn-sim" type="button">+ Simulate</button>
       <span class="vc-links"><a href="index.html">A</a><a href="variant-b.html">B</a></span>
     </div>
   </header>
+
+  <div class="pause-banner" id="pause-banner" role="status" hidden><span aria-hidden="true">⏸</span><span id="pause-text"></span><button class="btn sm" type="button" data-resume>Resume now</button></div>
 
   <p class="vc-hint" id="hint"></p>
   <main class="vc-grid" id="cgrid" aria-label="Tickets"></main>
