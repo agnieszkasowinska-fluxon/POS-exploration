@@ -10,6 +10,40 @@
     'Miso Salmon', 'Lentil Soup', 'Cold Brew', 'Fruit Cup', 'Chocolate Chip Cookie',
     'Veggie Wrap', 'Matcha Latte', 'Shakshuka', 'Poke Bowl', 'Oat Milk Latte',
   ];
+  // Menu details for the Menu view. Invented for the prototype: categories, stations,
+  // prep times, tags and descriptions are placeholders, not a real cafe menu.
+  const CATEGORIES = [
+    { id: 'drinks', name: 'Coffee & Drinks', color: '#8d5a3b' },
+    { id: 'breakfast', name: 'Breakfast', color: '#e0a100' },
+    { id: 'bowls', name: 'Bowls & Mains', color: '#2e8b57' },
+    { id: 'handhelds', name: 'Sandwiches & Wraps', color: '#c0532b' },
+    { id: 'salads', name: 'Salads & Soups', color: '#4f8a10' },
+    { id: 'sweets', name: 'Snacks & Sweets', color: '#b0408a' },
+  ];
+  const MENU_INFO = {
+    'Dark Roast Coffee': { cat: 'drinks', station: 'Station A', prep: 2, tags: ['Vegan'], desc: 'Batch-brewed dark roast, served hot.' },
+    'Cold Brew': { cat: 'drinks', station: 'Station A', prep: 1, tags: ['Vegan'], desc: 'Slow-steeped cold brew over ice.' },
+    'Matcha Latte': { cat: 'drinks', station: 'Station A', prep: 3, tags: ['Vegetarian'], desc: 'Ceremonial matcha with steamed milk.' },
+    'Oat Milk Latte': { cat: 'drinks', station: 'Station A', prep: 3, tags: ['Vegan'], desc: 'Double espresso with steamed oat milk.' },
+    'Breakfast Burrito': { cat: 'breakfast', station: 'Station B', prep: 8, tags: [], desc: 'Scrambled eggs, potatoes, cheese and salsa in a flour tortilla.' },
+    'Greek Yogurt Parfait': { cat: 'breakfast', station: 'Station C', prep: 2, tags: ['Vegetarian', 'Gluten-free'], desc: 'Yogurt layered with berries and granola.' },
+    'Avocado Toast': { cat: 'breakfast', station: 'Station C', prep: 5, tags: ['Vegan'], desc: 'Smashed avocado on toasted sourdough with chili flakes.' },
+    'Shakshuka': { cat: 'breakfast', station: 'Station B', prep: 10, tags: ['Vegetarian', 'Gluten-free'], desc: 'Eggs baked in spiced tomato and pepper sauce.' },
+    'Chicken Grain Bowl': { cat: 'bowls', station: 'Station B', prep: 7, tags: ['Gluten-free'], desc: 'Grilled chicken, farro, roasted vegetables and tahini.' },
+    'Miso Salmon': { cat: 'bowls', station: 'Station B', prep: 12, tags: ['Gluten-free'], desc: 'Miso-glazed salmon with rice and greens.' },
+    'Poke Bowl': { cat: 'bowls', station: 'Station C', prep: 6, tags: ['Gluten-free'], desc: 'Marinated tuna, rice, edamame, cucumber and seaweed.' },
+    'Tofu Banh Mi': { cat: 'handhelds', station: 'Station C', prep: 6, tags: ['Vegan'], desc: 'Lemongrass tofu, pickled vegetables and herbs on a baguette.' },
+    'Veggie Wrap': { cat: 'handhelds', station: 'Station C', prep: 5, tags: ['Vegetarian'], desc: 'Hummus, roasted vegetables and greens in a spinach wrap.' },
+    'Margherita Flatbread': { cat: 'handhelds', station: 'Station B', prep: 9, tags: ['Vegetarian'], desc: 'Tomato, mozzarella and basil on a crisp flatbread.' },
+    'Caesar Salad': { cat: 'salads', station: 'Station C', prep: 4, tags: [], desc: 'Romaine, parmesan, croutons and Caesar dressing.' },
+    'Lentil Soup': { cat: 'salads', station: 'Station B', prep: 3, tags: ['Vegan', 'Gluten-free'], desc: 'Red lentil soup with cumin and lemon.' },
+    'Fruit Cup': { cat: 'sweets', station: 'Station C', prep: 1, tags: ['Vegan', 'Gluten-free'], desc: 'Seasonal cut fruit.' },
+    'Chocolate Chip Cookie': { cat: 'sweets', station: 'Station A', prep: 1, tags: ['Vegetarian'], desc: 'Baked in house each morning.' },
+  };
+  const SOLDOUT_KEY = 'kds-soldout';
+  const soldOut = () => { try { return JSON.parse(localStorage.getItem(SOLDOUT_KEY) || '[]'); } catch (e) { return []; } };
+  const setSoldOut = (list) => { try { localStorage.setItem(SOLDOUT_KEY, JSON.stringify(list)); } catch (e) { /* storage blocked */ } };
+
   const PEOPLE = [
     'Dev P.', 'Sofia R.', 'Kenji T.', 'Amara O.', 'Lucas B.', 'Priya S.', 'Noah K.',
     'Elena V.', 'Omar H.', 'Grace W.', 'Mateo G.', 'Hana Y.', 'Ben C.', 'Zara N.',
@@ -28,12 +62,14 @@
   const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
   const int = (a, b) => a + Math.floor(rnd() * (b - a + 1));
 
-  function makeItems(members) {
+  function makeItems(members, avoid = []) {
     const items = [];
+    const pool = MENU.filter((n) => !avoid.includes(n));
+    const from = pool.length >= 3 ? pool : MENU;
     members.forEach((m) => {
       const n = int(1, 3);
       const names = new Set();
-      while (names.size < n) names.add(pick(MENU));
+      while (names.size < n) names.add(pick(from));
       names.forEach((name) => items.push({ name, qty: rnd() < 0.15 ? 2 : 1, member: m }));
     });
     return items;
@@ -57,7 +93,7 @@
       bay: o.bay || int(1, 4),
       placedAt,
       eta: new Date(now + (o.etaIn != null ? o.etaIn : int(20, 35)) * MIN),
-      items: o.items || makeItems(members),
+      items: o.items || makeItems(members, o.avoid),
       notes: o.notes !== undefined ? o.notes : rnd() < 0.3 ? pick(NOTES) : '',
       serving: o.serving || (rnd() < 0.6 ? 'Reusable' : 'Disposable'),
       status: o.status || 'placed',
@@ -127,5 +163,5 @@
     });
   }
 
-  window.KDS_DATA = { seed, makeOrder, DELAY_REASONS: ['Station Rush', 'Ingredient Shortage', 'Equipment Issue', 'Large Group Order'] };
+  window.KDS_DATA = { seed, makeOrder, MENU, CATEGORIES, MENU_INFO, SOLDOUT_KEY, soldOut, setSoldOut, DELAY_REASONS: ['Station Rush', 'Ingredient Shortage', 'Equipment Issue', 'Large Group Order'] };
 })();

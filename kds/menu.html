@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KDS Prototype · Menu</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="menu.css" />
+</head>
+<body class="vm">
+  <div class="proto-bar">
+    <div class="proto-switch">
+      <button type="button" class="proto-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="proto-menu" data-proto-toggle>Prototypes <span class="caret" aria-hidden="true">▾</span></button>
+      <div class="proto-menu" id="proto-menu" role="menu" aria-label="Switch prototype" hidden>
+        <a role="menuitem" href="index.html"><b>Prototype A</b><span>Table and board view</span></a>
+        <a role="menuitem" href="variant-b.html"><b>Prototype B</b><span>Ticket rail, Square-style</span></a>
+        <a role="menuitem" href="variant-c.html"><b>Prototype C</b><span>Expo and stations, Toast-style</span></a>
+      </div>
+    </div>
+    <a class="proto-link" href="menu.html" aria-current="page">📖 Menu</a>
+    <span class="proto-note">KDS prototypes · fake data</span>
+  </div>
+
+  <header class="vm-top">
+    <div>
+      <h1>Menu</h1>
+      <p class="sub">Tap an item to see its details or mark it sold out.</p>
+    </div>
+    <div class="vm-tools">
+      <div class="vm-seg" role="tablist" aria-label="Availability" id="avail"></div>
+      <label class="vm-search"><span aria-hidden="true">🔍</span>
+        <input type="search" id="q" placeholder="Search items" aria-label="Search items" autocomplete="off" /></label>
+    </div>
+  </header>
+
+  <div class="vm-body">
+    <nav class="vm-cats" aria-label="Categories" id="cats"></nav>
+    <main class="vm-grid" id="grid" aria-label="Menu items"></main>
+    <aside class="vm-detail" id="detail" aria-live="polite"></aside>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="menu.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>

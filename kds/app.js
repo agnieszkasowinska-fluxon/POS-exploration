@@ -663,35 +663,13 @@
     if (pause) { toast('New orders are paused. Resume to receive orders again.'); return; }
     const now = new Date();
     const id = Math.max(...orders.map((o) => o.id)) + 1;
-    const o = window.KDS_DATA.makeOrder(+now, id, { placedAgo: 0 });
+    const o = window.KDS_DATA.makeOrder(+now, id, { placedAgo: 0, avoid: window.KDS_DATA.soldOut() });
     orders.push(o);
     state.flash.add(id);
     setTimeout(() => { state.flash.delete(id); renderAll(); }, 4000);
     renderAll();
     toast(`New order #${id} from ${o.host}`);
   }
-
-  // ---- Prototype switcher (top left) ----
-  (function protoSwitch() {
-    const btn = $('[data-proto-toggle]'), menu = $('#proto-menu');
-    if (!btn || !menu) return;
-    const items = () => [...menu.querySelectorAll('a')];
-    const setOpen = (open, focusFirst) => {
-      menu.hidden = !open;
-      btn.setAttribute('aria-expanded', String(open));
-      if (open && focusFirst) (menu.querySelector('[aria-current]') || items()[0]).focus();
-    };
-    btn.addEventListener('click', (e) => { e.stopPropagation(); setOpen(menu.hidden, e.detail === 0); });
-    btn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true, true); } });
-    menu.addEventListener('keydown', (e) => {
-      const list = items(), i = list.indexOf(document.activeElement);
-      if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length].focus(); }
-      if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
-      if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); btn.focus(); }
-      if (e.key === 'Tab') setOpen(false);
-    });
-    document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('.proto-switch')) setOpen(false); });
-  })();
 
   // ---- Pause new orders ----
   // Shared across variants through localStorage, so pausing in A also shows as paused in B and C.

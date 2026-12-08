@@ -98,6 +98,16 @@ Every variant has a **Pause new orders** switch in the top bar.
 - Removed items stay visible, struck through with a "Removed" tag, on the drawer (A) and the tickets (B, C). The table and board show an "N removed" tag. Tray count drops if a person has no items left.
 - The change is logged in the order's activity, and a toast offers Undo.
 
+## Menu view (`menu.html`)
+
+A light item library in the spirit of a Square-style POS, opened from **📖 Menu** in the thin bar on every page.
+
+- Category rail (All items plus 6 categories with counts), an All / Available / Sold out filter, and search.
+- Item tiles show a colour per category with the item's initials, its station and prep time. No prices (subsidised cafe pilot).
+- Tap a tile to open the detail panel: description, station, prep time, dietary tags, ordered today, and in open orders.
+- The **Available** switch marks an item sold out, with Undo. Sold-out tiles are greyed with a "Sold out" badge. **Mark all available** clears the list.
+- Sold-out items are stored in localStorage (`kds-soldout`). **Simulate new order** in A, B and C skips them. Orders already placed are not changed; the detail panel points to Remove Items for those.
+
 ## Assumptions (not in the Figma, please review)
 
 | Rule | Value in prototype | Where |
@@ -111,6 +121,7 @@ Every variant has a **Pause new orders** switch in the top bar.
 | Cancel quick reasons | Out of stock, Station closed, Customer request, Duplicate order | `app.js` |
 | Pause new orders | 15 / 30 / 60 min or until resumed; optional reason (Kitchen at capacity, Out of key ingredients, Short-staffed, Equipment issue); existing orders unaffected | `app.js` `PAUSE_REASONS` |
 | Remove items | Allowed while Placed, In Prep or Ready; reason required; at least 1 item must stay; customer notification not modelled | `app.js` `removeModal` |
+| Menu items | Categories, stations, prep times, dietary tags and descriptions are invented placeholders | `data.js` `MENU_INFO` |
 
 Cafe names other than "Marketplace Borregas" are placeholders. People's names are invented.
 
