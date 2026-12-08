@@ -29,6 +29,28 @@ Then open http://localhost:8765.
 - **Order detail drawer**: click anywhere on a row or card outside the buttons (or focus it and press Enter). Shows location and pickup bay, serving style, notes, group members with their items per tray, and an activity log.
 - **Simulate new order** and **Reset demo** in the top bar.
 
+## Variant B: ticket rail (`variant-b.html`)
+
+A second layout, styled after common commercial KDS screens such as Square KDS: one ticket per order in a
+column grid, oldest first. It is "in the style of", not a copy: no Square branding, and the colours and
+details are my own. Switch between the two with the **Variant A / Variant B** link in the top bar.
+Both variants use the same fake data, actions and rules.
+
+- **Ticket header** shows host and group size, a running timer, order #, trays, pickup bay and ETA.
+  Its colour follows the timer: green, then yellow after 10 min, then red after 15 min (time since placed).
+  Ready tickets turn blue, and turn red again if uncollected.
+- **Tap the header to bump** the ticket to its next stage (Start prep, then Ready, then Picked up), with Undo.
+- **Tap an item** to strike it through as made. The footer shows how many items are left.
+- **Open / Completed** tabs. Completed tickets can be **Recalled** back to Ready.
+- **All Day** panel: total quantity of each dish still to make across Placed and In Prep tickets. Tap a dish
+  to highlight every ticket that still needs it.
+- **Settings**: 4, 5 or 6 columns; colour by time since placed or by time to pickup ETA; yellow and red
+  thresholds. Settings are remembered in this browser.
+- **"···" menu** adds **Order details** (opens the same drawer as Variant A) to the usual actions.
+
+Assumptions specific to Variant B: the 10 and 15 minute thresholds, and colouring by time since placed by
+default (the Figma focuses on pickup ETA, which is available as a setting).
+
 ## Assumptions (not in the Figma, please review)
 
 | Rule | Value in prototype | Where |

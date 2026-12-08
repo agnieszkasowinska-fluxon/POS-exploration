@@ -37,6 +37,14 @@
   try { savedView = localStorage.getItem(VIEW_KEY) === 'board' ? 'board' : 'table'; } catch (e) { /* storage blocked */ }
   const state = { tab: 'all', q: '', openId: null, menuId: null, flash: new Set(), view: savedView, dragId: null };
 
+  // ---- Variant B (ticket rail) state ----
+  const VARIANT = document.body.dataset.variant || 'a';
+  const CFG_KEY = 'kds-b-cfg';
+  const cfg = { cols: 5, yellow: 10, red: 15, colorBy: 'elapsed', allDay: true };
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) { /* storage blocked */ }
+  const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) { /* storage blocked */ } };
+  const bState = { tab: 'open', highlight: null };
+
   // ---- Helpers ----
   const $ = (sel) => document.querySelector(sel);
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -268,11 +276,155 @@
   function renderAll() {
     const now = new Date();
     $('#clock').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+    if (VARIANT === 'b') { renderB(now); renderDrawer(now); return; }
     renderKPIs(now);
     renderTabs(now);
     renderView();
     if (state.view === 'board') renderBoard(now); else renderTable(now);
     renderDrawer(now);
+  }
+
+  // ---- Render: variant B ----
+  const BANNER_NEXT = { placed: 'Tap to start prep', prep: 'Tap to mark ready', ready: 'Tap when picked up' };
+  function tone(o, now) {
+    if (o.status === 'completed') return 'done';
+    if (o.status === 'cancelled') return 'void';
+    if (o.status === 'ready') return isUncollected(o, now) ? 'red' : 'ready';
+    if (cfg.colorBy === 'eta') {
+      const m = (o.eta - now) / MIN;
+      return m < 0 ? 'red' : m <= AMBER_WITHIN_MIN ? 'yellow' : 'green';
+    }
+    const e = (now - o.placedAt) / MIN;
+    return e >= cfg.red ? 'red' : e >= cfg.yellow ? 'yellow' : 'green';
+  }
+  function clockText(o, now) {
+    if (o.status === 'completed') return fmt(o.completedAt);
+    if (o.status === 'cancelled') return 'Void';
+    if (cfg.colorBy === 'eta' && o.status !== 'ready') {
+      const sec = Math.round((o.eta - now) / 1000);
+      const a = Math.abs(sec);
+      return `${sec < 0 ? '-' : ''}${Math.floor(a / 60)}:${String(a % 60).padStart(2, '0')}`;
+    }
+    const sec = Math.max(0, Math.floor((now - o.placedAt) / 1000));
+    return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  }
+
+  function ticketHTML(o, now) {
+    const t = tone(o, now);
+    const open = o.status !== 'completed' && o.status !== 'cancelled';
+    const byMember = {};
+    o.items.forEach((it, idx) => { (byMember[it.member] = byMember[it.member] || []).push([it, idx]); });
+    const members = [o.host, ...o.group];
+    const hl = bState.highlight && o.items.some((i) => i.name === bState.highlight && !i.done);
+    const flags = [];
+    if (isDelayed(o, now)) flags.push('<span class="flag f-red">⏱️ Delayed</span>');
+    if (isUncollected(o, now)) flags.push('<span class="flag f-red">⚠️ Uncollected</span>');
+    if (o.delay) flags.push(`<span class="flag f-muted">+${o.delay.mins}m ${esc(o.delay.reason)}</span>`);
+    const left = o.items.filter((i) => !i.done).length;
+    return `<article class="ticket tone-${t}${hl ? ' hl' : ''}${state.flash.has(o.id) ? ' r-new' : ''}" data-id="${o.id}">
+      <button class="banner" type="button" ${open ? `data-bump data-id="${o.id}"` : 'disabled'} aria-label="Order ${o.id}. ${open ? BANNER_NEXT[o.status] : STATUS[o.status].label}">
+        <span class="b-row"><span class="b-name">${esc(o.host)}${o.group.length ? ` +${o.group.length}` : ''}</span>
+          <span class="b-timer" data-timer="${o.id}">${clockText(o, now)}</span></span>
+        <span class="b-row b-sub"><span>#${o.id} · Pickup · ${o.trays} tray${o.trays === 1 ? '' : 's'}</span>
+          <span>Bay ${o.bay} · ${fmt(o.eta)}</span></span>
+      </button>
+      <div class="t-stage">
+        <span class="pill s-${o.status}">${STATUS[o.status].icon} ${STATUS[o.status].label}</span>${flags.join('')}
+        <button class="icon-btn" type="button" data-act="menu" data-id="${o.id}" aria-haspopup="menu" aria-label="More actions for order ${o.id}">···</button>
+      </div>
+      ${o.notes ? `<div class="t-note">${esc(o.notes)}</div>` : ''}
+      ${o.status === 'cancelled' ? `<div class="t-note t-void">Cancelled: ${esc(o.cancelNote)}</div>` : ''}
+      <div class="t-items">${members.map((m) => `
+        ${o.group.length ? `<div class="t-seat">${esc(m)}</div>` : ''}
+        ${(byMember[m] || []).map(([it, idx]) => `<button type="button" class="t-item${it.done ? ' is-done' : ''}" ${open ? `data-item="${idx}" data-id="${o.id}"` : 'disabled'} aria-pressed="${!!it.done}">
+          <span class="t-qty">${it.qty}</span><span class="t-name">${esc(it.name)}</span></button>`).join('')}`).join('')}
+      </div>
+      <footer class="t-foot">${open
+        ? `<span>${left} of ${o.items.length} left · ${o.serving}</span><span class="sub">${BANNER_NEXT[o.status]}</span>`
+        : (o.status === 'completed' ? `<span>Picked up ${fmt(o.completedAt)}</span><button type="button" class="btn sm" data-recall data-id="${o.id}">↩ Recall</button>` : '<span>Cancelled</span>')}</footer>
+    </article>`;
+  }
+
+  function renderB(now) {
+    const openList = orders.filter((o) => o.status !== 'completed' && o.status !== 'cancelled')
+      .sort((a, b) => a.placedAt - b.placedAt);
+    const doneList = orders.filter((o) => o.status === 'completed' || o.status === 'cancelled')
+      .sort((a, b) => (b.completedAt || b.placedAt) - (a.completedAt || a.placedAt));
+    $('#cnt-open').textContent = openList.length;
+    $('#cnt-done').textContent = doneList.length;
+    document.querySelectorAll('[data-btab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.btab === bState.tab)));
+    const list = bState.tab === 'open' ? openList : doneList;
+    const rail = $('#rail');
+    rail.style.setProperty('--cols', cfg.cols);
+    rail.innerHTML = list.length ? list.map((o) => ticketHTML(o, now)).join('')
+      : `<p class="rail-empty">${bState.tab === 'open' ? 'All caught up. No open tickets.' : 'No completed tickets yet.'}</p>`;
+
+    $('#legend').innerHTML = cfg.colorBy === 'eta'
+      ? `<span class="lg tone-green">On time</span><span class="lg tone-yellow">≤ ${AMBER_WITHIN_MIN}m to ETA</span><span class="lg tone-red">Past ETA</span><span class="lg tone-ready">Ready</span>`
+      : `<span class="lg tone-green">&lt; ${cfg.yellow}m</span><span class="lg tone-yellow">${cfg.yellow}m+</span><span class="lg tone-red">${cfg.red}m+</span><span class="lg tone-ready">Ready</span>`;
+
+    // All Day: items still to make on placed + in-prep tickets
+    const counts = {};
+    orders.filter(isActive).forEach((o) => o.items.forEach((i) => { if (!i.done) counts[i.name] = (counts[i.name] || 0) + i.qty; }));
+    const rows = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const ad = $('#allday');
+    ad.hidden = !cfg.allDay;
+    document.querySelector('[data-allday-toggle]').setAttribute('aria-pressed', String(cfg.allDay));
+    ad.innerHTML = `<header><h2>All Day</h2><span class="sub">Placed + In Prep</span></header>
+      <ul>${rows.map(([name, n]) => `<li><button type="button" data-highlight="${esc(name)}" aria-pressed="${bState.highlight === name}" class="${bState.highlight === name ? 'is-on' : ''}">
+        <span class="ad-n">${n}</span><span>${esc(name)}</span></button></li>`).join('') || '<li class="sub">Nothing left to make</li>'}</ul>
+      ${bState.highlight ? '<button type="button" class="btn ghost sm" data-highlight="">Clear highlight</button>' : ''}`;
+  }
+
+  function tickB(now) {
+    document.querySelectorAll('[data-timer]').forEach((el) => {
+      const o = byId(+el.dataset.timer);
+      if (!o) return;
+      el.textContent = clockText(o, now);
+      const card = el.closest('.ticket');
+      const t = tone(o, now);
+      if (!card.classList.contains(`tone-${t}`)) {
+        card.className = card.className.replace(/tone-\S+/, `tone-${t}`);
+      }
+    });
+  }
+
+  function settingsModal() {
+    openModal(`
+      <form method="dialog" class="modal-body">
+        <h2>Display settings</h2>
+        <fieldset><legend>Columns</legend><div class="chips">${[4, 5, 6].map((n) => `<label class="chip"><input type="radio" name="cols" value="${n}" ${cfg.cols === n ? 'checked' : ''}/> ${n}</label>`).join('')}</div></fieldset>
+        <fieldset><legend>Ticket color based on</legend><div class="chips">
+          <label class="chip"><input type="radio" name="colorBy" value="elapsed" ${cfg.colorBy === 'elapsed' ? 'checked' : ''}/> Time since placed</label>
+          <label class="chip"><input type="radio" name="colorBy" value="eta" ${cfg.colorBy === 'eta' ? 'checked' : ''}/> Time to pickup ETA</label></div></fieldset>
+        <fieldset><legend>Timers (time since placed)</legend><div class="chips">
+          <label class="chip">Yellow after <input class="num" type="number" name="yellow" min="1" max="60" value="${cfg.yellow}"/> min</label>
+          <label class="chip">Red after <input class="num" type="number" name="red" min="2" max="90" value="${cfg.red}"/> min</label></div></fieldset>
+        <footer><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary">Save</button></footer>
+      </form>`, (dlg) => {
+      const form = dlg.querySelector('form');
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const y = Math.max(1, +form.yellow.value || 10);
+        const r = Math.max(y + 1, +form.red.value || 15);
+        Object.assign(cfg, { cols: +form.cols.value, colorBy: form.colorBy.value, yellow: y, red: r });
+        saveCfg();
+        closeModal();
+        renderAll();
+      });
+    });
+  }
+
+  function recall(id) {
+    const o = byId(id);
+    if (!o || o.status !== 'completed') return;
+    const snap = snapshot(o);
+    o.status = 'ready';
+    delete o.completedAt;
+    o.readyAt = new Date();
+    o.history.push({ at: new Date(), text: 'Recalled to Ready' });
+    renderAll();
+    toast(`#${o.id} recalled`, () => restore(snap));
   }
 
   // ---- Toasts ----
@@ -343,7 +495,7 @@
     const canDelay = isActive(o) && delaysUsed(o) < MAX_DELAYS;
     const delayHint = !isActive(o) ? 'Only before ready' : (canDelay ? '+5m / +10m' : 'Already used (max 1)');
     const canCancel = o.status !== 'completed' && o.status !== 'cancelled';
-    m.innerHTML = `
+    m.innerHTML = `${VARIANT === 'b' ? '<button role="menuitem" type="button" data-menu="details">📋 Order details</button>' : ''}
       <button role="menuitem" type="button" data-menu="contact">💬 Contact Customer</button>
       <button role="menuitem" type="button" data-menu="delay" ${canDelay ? '' : 'disabled'}>⏱️ Push ETA Delay <span class="sub">${delayHint}</span></button>
       <button role="menuitem" type="button" data-menu="print">🏷️ Print Order Label</button>
@@ -489,11 +641,26 @@
     if (menuItem) {
       const o = byId(state.menuId);
       closeMenu();
+      if (menuItem.dataset.menu === 'details') { state.openId = o.id; renderAll(); return; }
       ({ contact: contactModal, delay: delayModal, print: labelModal, cancel: cancelModal })[menuItem.dataset.menu](o);
       return;
     }
     if (!t.closest('#menu')) closeMenu();
 
+    if (VARIANT === 'b') {
+      const bump = t.closest('[data-bump]');
+      if (bump) { advance(+bump.dataset.id); return; }
+      const item = t.closest('[data-item]');
+      if (item) { const it = byId(+item.dataset.id).items[+item.dataset.item]; it.done = !it.done; renderAll(); return; }
+      const rc = t.closest('[data-recall]');
+      if (rc) { recall(+rc.dataset.id); return; }
+      const bt = t.closest('[data-btab]');
+      if (bt) { bState.tab = bt.dataset.btab; renderAll(); return; }
+      if (t.closest('[data-allday-toggle]')) { cfg.allDay = !cfg.allDay; saveCfg(); renderAll(); return; }
+      if (t.closest('[data-settings]')) { settingsModal(); return; }
+      const hl = t.closest('[data-highlight]');
+      if (hl) { bState.highlight = hl.dataset.highlight && hl.dataset.highlight !== bState.highlight ? hl.dataset.highlight : null; renderAll(); return; }
+    }
     const act = t.closest('[data-act]');
     if (act) {
       const id = +act.dataset.id;
@@ -526,7 +693,7 @@
   });
 
   // Drag and drop on the board
-  const board = $('#board');
+  const board = $('#board') || document.createElement('div');
   board.addEventListener('dragstart', (e) => {
     const card = e.target.closest && e.target.closest('.card');
     if (!card) return;
@@ -555,12 +722,12 @@
     moveTo(id, col.dataset.col);
   });
 
-  $('#search').addEventListener('input', (e) => { state.q = e.target.value; renderAll(); });
+  $('#search')?.addEventListener('input', (e) => { state.q = e.target.value; renderAll(); });
   $('#btn-sim').addEventListener('click', simulateOrder);
-  $('#btn-reset').addEventListener('click', () => {
+  $('#btn-reset')?.addEventListener('click', () => {
     orders = window.KDS_DATA.seed(new Date());
     Object.assign(state, { tab: 'all', q: '', openId: null });
-    $('#search').value = '';
+    if ($('#search')) $('#search').value = '';
     closeMenu();
     renderAll();
     toast('Demo data reset');
@@ -571,7 +738,11 @@
     if (!$('#menu').hidden || $('#modal').open || state.dragId != null) return;
     renderAll();
   }, 15000);
-  setInterval(() => { $('#clock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }, 1000);
+  setInterval(() => {
+    const now = new Date();
+    $('#clock').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+    if (VARIANT === 'b') tickB(now);
+  }, 1000);
 
   renderAll();
 })();

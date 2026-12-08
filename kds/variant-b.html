@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KDS Prototype · Variant B</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="variant-b.css" />
+</head>
+<body data-variant="b" class="vb">
+  <header class="vb-top">
+    <div class="vb-tabs" role="tablist" aria-label="Tickets">
+      <button role="tab" type="button" data-btab="open" aria-selected="true">Open <span class="count" id="cnt-open">0</span></button>
+      <button role="tab" type="button" data-btab="completed" aria-selected="false">Completed <span class="count" id="cnt-done">0</span></button>
+    </div>
+    <div class="vb-legend" id="legend" aria-label="Timer legend"></div>
+    <div class="vb-right">
+      <span class="clock" id="clock"></span>
+      <button class="btn ghost" type="button" data-allday-toggle aria-pressed="true">All Day</button>
+      <button class="btn ghost" type="button" data-settings>⚙ Settings</button>
+      <button class="btn primary" id="btn-sim" type="button">+ Simulate order</button>
+      <a class="btn ghost" href="index.html">Variant A</a>
+    </div>
+  </header>
+
+  <main class="vb-main">
+    <section class="rail" id="rail" aria-label="Tickets"></section>
+    <aside class="allday" id="allday" aria-label="All Day counts"></aside>
+  </main>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="Order details" aria-hidden="true"></aside>
+  <div class="menu" id="menu" role="menu" hidden></div>
+  <dialog class="modal" id="modal"></dialog>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

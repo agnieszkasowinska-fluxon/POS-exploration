@@ -1,0 +1,89 @@
+/* Variant B: ticket rail in the style of common restaurant KDS screens
+   (timer-colored ticket headers, tap header to bump, All Day counts). */
+.vb { --t-green: #1f9d55; --t-yellow: #f2c230; --t-red: #e5484d; --t-ready: #2d7ff9; --t-done: #5b6270;
+  --ticket: #f7f7f5; --ticket-ink: #15171c; --ticket-line: #dcdcd6; background: #0b0c0f; }
+
+.vb-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 16px; padding: 10px 16px;
+  background: #15171c; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.vb-tabs { display: inline-flex; background: #0b0c0f; border-radius: 10px; padding: 4px; }
+.vb-tabs button { border: 0; background: transparent; border-radius: 8px; padding: 9px 16px; font-weight: 700; font-size: 16px; color: var(--muted); }
+.vb-tabs button[aria-selected="true"] { background: #2a2f3a; color: var(--text); }
+.vb-tabs .count { margin-left: 6px; font-variant-numeric: tabular-nums; }
+.vb-legend { display: flex; gap: 6px; flex-wrap: wrap; }
+.lg { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; color: #fff; }
+.lg.tone-green { background: var(--t-green); } .lg.tone-yellow { background: var(--t-yellow); color: #1b1600; }
+.lg.tone-red { background: var(--t-red); } .lg.tone-ready { background: var(--t-ready); }
+.vb-right { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vb-right a.btn { text-decoration: none; color: var(--text); }
+.btn[aria-pressed="true"] { background: #2a2f3a; }
+
+.vb-main { display: flex; gap: 12px; padding: 12px; align-items: flex-start; }
+.rail { flex: 1; display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 10px; align-items: start; }
+.rail-empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 80px 0; font-size: 18px; }
+
+/* Ticket */
+.ticket { background: var(--ticket); color: var(--ticket-ink); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: 0 2px 0 rgba(0,0,0,.4); border: 3px solid transparent; }
+.ticket.hl { border-color: #ffd84d; box-shadow: 0 0 0 3px rgba(255,216,77,.35); }
+.banner { display: grid; gap: 2px; width: 100%; text-align: left; border: 0; padding: 10px 12px; color: #fff; }
+.banner:disabled { cursor: default; opacity: 1; }
+.banner:not(:disabled):hover { filter: brightness(1.08); }
+.banner:not(:disabled):active { filter: brightness(.92); }
+.b-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.b-name { font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b-timer { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; flex: none; }
+.b-sub { font-size: 13px; font-weight: 600; opacity: .92; }
+.tone-green .banner { background: var(--t-green); }
+.tone-yellow .banner { background: var(--t-yellow); color: #1b1600; }
+.tone-red .banner { background: var(--t-red); }
+.tone-ready .banner { background: var(--t-ready); }
+.tone-done .banner, .tone-void .banner { background: var(--t-done); }
+.tone-done, .tone-void { opacity: .8; }
+
+.t-stage { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 10px; border-bottom: 1px solid var(--ticket-line); }
+.t-stage .icon-btn { margin-left: auto; color: var(--ticket-ink); padding: 2px 8px; }
+.t-stage .icon-btn:hover { background: #e7e7e1; border-color: var(--ticket-line); }
+.t-stage .pill { background: #e9e9e3; color: var(--ticket-ink); }
+.f-muted { background: #e9e9e3; color: #555; }
+.t-note { margin: 8px 10px 0; padding: 6px 8px; background: #fff1c2; border-left: 4px solid #e0a800; border-radius: 4px; font-weight: 700; font-size: 14px; }
+.t-void { background: #fde2e2; border-left-color: var(--t-red); }
+.t-items { padding: 6px 4px 8px; display: grid; }
+.t-seat { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #6b6f78; padding: 8px 8px 2px; }
+.t-item { display: flex; gap: 10px; align-items: baseline; width: 100%; text-align: left; background: transparent; border: 0;
+  border-radius: 6px; padding: 6px 8px; color: var(--ticket-ink); font-size: 16px; }
+.t-item:not(:disabled):hover { background: #ecece6; }
+.t-item:disabled { cursor: default; opacity: 1; }
+.t-qty { font-weight: 800; min-width: 1.4em; font-variant-numeric: tabular-nums; }
+.t-name { font-weight: 600; }
+.t-item.is-done { color: #9a9ea6; }
+.t-item.is-done .t-name { text-decoration: line-through; }
+.t-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px;
+  border-top: 1px solid var(--ticket-line); font-size: 13px; font-weight: 600; background: #efefea; }
+.t-foot .sub { color: #6b6f78; font-size: 12px; }
+.t-foot .btn { background: #fff; border-color: var(--ticket-line); color: var(--ticket-ink); }
+.ticket.r-new { animation: tflash 1s ease-in-out 3; }
+@keyframes tflash { 50% { box-shadow: 0 0 0 4px var(--t-ready); } }
+
+/* All Day */
+.allday { width: 250px; flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; }
+.allday[hidden] { display: none; }
+.allday header { padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; }
+.allday h2 { font-size: 18px; }
+.allday ul { list-style: none; margin: 0; padding: 6px; display: grid; gap: 2px; }
+.allday li button { display: flex; gap: 10px; width: 100%; text-align: left; background: transparent; border: 0; border-radius: 6px; padding: 7px 8px; }
+.allday li button:hover { background: var(--panel-2); }
+.allday li button.is-on { background: #3a3417; outline: 1px solid #ffd84d; }
+.ad-n { font-weight: 800; min-width: 1.8em; text-align: right; font-variant-numeric: tabular-nums; }
+.allday > .btn { margin: 0 12px 12px; }
+
+input.num { width: 3.5em; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; }
+
+@media (max-width: 1100px) {
+  .rail { grid-template-columns: repeat(min(var(--cols, 5), 3), minmax(0, 1fr)); }
+}
+@media (max-width: 800px) {
+  .vb-main { flex-direction: column; }
+  .allday { width: 100%; position: static; max-height: none; }
+  .rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
