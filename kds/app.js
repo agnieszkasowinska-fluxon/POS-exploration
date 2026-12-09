@@ -283,6 +283,7 @@
     $('#clock').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
     if (VARIANT === 'b') { renderB(now); renderDrawer(now); return; }
     if (VARIANT === 'c') { renderC(now); renderDrawer(now); return; }
+    if (VARIANT === 'd') { renderD(now); renderDrawer(now); return; }
     renderKPIs(now);
     renderTabs(now);
     renderView();
@@ -606,6 +607,160 @@
       const card = el.closest('.ct');
       const a = cAge(o, now);
       if (!card.classList.contains(`age-${a}`)) card.className = card.className.replace(/age-\S+/, `age-${a}`);
+    });
+  }
+
+  // ---- Render: variant D (Clover-inspired: paged tickets, levels, item routing, bump bar) ----
+  const D_PER_PAGE = 8, D_LATE_MIN = 12;
+  const D_LEVELS = [['prep', 'Level 1 · Prep'], ['expo', 'Level 2 · Expo']];
+  const D_STATUS = { placed: 'New', prep: 'Preparing', ready: 'Ready', completed: 'Picked up', cancelled: 'Void' };
+  const dState = { level: 'prep', route: 'all', page: 0, sel: 0, bumped: [] };
+  const routeOf = (name) => (window.KDS_DATA.MENU_INFO[name] || {}).station || 'Station A';
+  const routed = (it) => dState.route === 'all' || routeOf(it.name) === dState.route;
+  function dTone(o, now) {
+    if (o.status === 'completed') return 'done';
+    if (o.status === 'ready') return dState.level === 'expo' && isUncollected(o, now) ? 'late' : 'ready';
+    if (now - o.placedAt >= D_LATE_MIN * MIN || now > o.eta) return 'late';
+    return o.status === 'placed' ? 'new' : 'cook';
+  }
+  function dTickets() {
+    const list = dState.level === 'prep'
+      ? orders.filter((o) => isActive(o) && o.items.some(routed))
+      : orders.filter((o) => ['placed', 'prep', 'ready'].includes(o.status));
+    return list.sort((a, b) => a.placedAt - b.placedAt);
+  }
+  function dPageList() {
+    const all = dTickets();
+    const pages = Math.max(1, Math.ceil(all.length / D_PER_PAGE));
+    dState.page = Math.min(dState.page, pages - 1);
+    const list = all.slice(dState.page * D_PER_PAGE, (dState.page + 1) * D_PER_PAGE);
+    dState.sel = Math.max(0, Math.min(dState.sel, list.length - 1));
+    return { all, list, pages };
+  }
+  function dAction(o) {
+    if (dState.level === 'prep') return o.status === 'placed' ? 'Start' : o.status === 'prep' ? 'Bump · Ready' : null;
+    return o.status === 'ready' ? 'Bump · Picked up' : null;
+  }
+  function dTicketHTML(o, pos, now) {
+    const tone = dTone(o, now);
+    const sel = pos === dState.sel;
+    const shown = [], hidden = [];
+    o.items.forEach((it, idx) => (routed(it) || dState.level === 'expo' ? shown : hidden).push([it, idx]));
+    const act = dAction(o);
+    const canItem = dState.level === 'prep' && isActive(o);
+    const progress = dState.level === 'expo' ? STATIONS.map((st) => {
+      const its = o.items.filter((i) => routeOf(i.name) === st);
+      if (!its.length) return '';
+      const d = o.status === 'ready' ? its.length : its.filter((i) => i.done).length;
+      return `<span class="dt-prog${d === its.length ? ' ok' : ''}">${esc(st.replace('Station ', ''))} ${d}/${its.length}</span>`;
+    }).join('') : '';
+    return `<article class="dt tone-${tone}${sel ? ' sel' : ''}${state.flash.has(o.id) ? ' r-new' : ''}" data-did="${o.id}" data-pos="${pos}"
+        aria-label="Ticket ${pos + 1}, order ${o.id}, ${D_STATUS[o.status]}" aria-current="${sel}">
+      <header class="dt-head">
+        <span class="dt-pos" aria-hidden="true">${pos + 1}</span>
+        <span class="dt-num">#${o.id}</span>
+        <span class="dt-time" data-dtimer="${o.id}">${cAgeText(o, now)}</span>
+        <span class="dt-sub">${esc(o.host)}${o.group.length ? ` +${o.group.length}` : ''} · Pickup Bay ${o.bay}</span>
+        <span class="dt-state">${D_STATUS[o.status]}</span>
+      </header>
+      ${o.notes ? `<div class="dt-note">${esc(o.notes)}</div>` : ''}
+      ${o.delay ? `<div class="dt-note muted">ETA +${o.delay.mins}m · ${esc(o.delay.reason)}</div>` : ''}
+      ${progress ? `<div class="dt-progs">${progress}</div>` : ''}
+      <ul class="dt-items">${shown.map(([it, idx]) => `<li><button type="button" class="dt-item${it.done ? ' is-done' : ''}" ${canItem ? `data-ditem="${idx}" data-id="${o.id}"` : 'disabled'} aria-pressed="${!!it.done}">
+          <span class="t-qty">${it.qty}</span><span class="dt-name">${esc(it.name)}</span>${dState.route === 'all' ? `<span class="dt-rt">${esc(routeOf(it.name).replace('Station ', ''))}</span>` : ''}</button></li>`).join('')}
+        ${(o.removed || []).map((r) => `<li class="dt-removed"><span class="t-qty">${r.qty}</span><s>${esc(r.name)}</s><span class="rm-tag">Removed</span></li>`).join('')}
+        ${hidden.length ? `<li class="dt-other">+${hidden.reduce((n, [i]) => n + i.qty, 0)} item${hidden.length === 1 && hidden[0][0].qty === 1 ? '' : 's'} at other stations</li>` : ''}
+      </ul>
+      <footer class="dt-foot">${act ? `<button type="button" class="dt-bump" data-dbump="${o.id}">${act}</button>` : `<span>${o.status === 'ready' ? 'Waiting for expo' : 'Waiting on kitchen'}</span>`}
+        <button type="button" class="dt-more" data-act="menu" data-id="${o.id}" aria-haspopup="menu" aria-label="More actions for order ${o.id}">···</button></footer>
+    </article>`;
+  }
+  function renderD(now) {
+    const { all, list, pages } = dPageList();
+    $('#levels').innerHTML = D_LEVELS.map(([k, label]) => {
+      const n = k === 'prep' ? orders.filter(isActive).length : orders.filter((o) => o.status === 'ready').length;
+      return `<button role="tab" type="button" data-level="${k}" aria-selected="${dState.level === k}">${label}<span class="count">${n}${k === 'expo' ? ' ready' : ''}</span></button>`;
+    }).join('');
+    const routes = $('#routes');
+    routes.hidden = dState.level !== 'prep';
+    routes.innerHTML = '<span class="vd-lbl">Items for</span>' + [['all', 'All stations'], ...STATIONS.map((s) => [s, s])].map(([k, label]) =>
+      `<button type="button" data-route="${esc(k)}" aria-pressed="${dState.route === k}">${label}</button>`).join('');
+
+    const doneToday = orders.filter((o) => o.readyAt);
+    const avg = doneToday.length ? doneToday.reduce((n, o) => n + (o.readyAt - o.placedAt), 0) / doneToday.length / MIN : 0;
+    const onTime = doneToday.length ? Math.round(100 * doneToday.filter((o) => o.readyAt <= o.eta).length / doneToday.length) : 100;
+    const late = orders.filter((o) => isActive(o) && dTone(o, now) === 'late').length;
+    $('#stats').innerHTML = `
+      <div class="st"><span>Open</span><b>${orders.filter(isActive).length}</b></div>
+      <div class="st${late ? ' bad' : ''}"><span>Late</span><b>${late}</b></div>
+      <div class="st"><span>Avg prep time</span><b>${avg.toFixed(1)} min</b></div>
+      <div class="st"><span>Ready on time</span><b>${onTime}%</b></div>
+      <div class="st"><span>Picked up</span><b>${orders.filter((o) => o.status === 'completed').length}</b></div>
+      <div class="vd-legend"><span class="lg tone-new">New</span><span class="lg tone-cook">Preparing</span><span class="lg tone-ready">Ready</span><span class="lg tone-late">Late (${D_LATE_MIN}m+ or past ETA)</span></div>`;
+
+    $('#dgrid').innerHTML = list.length ? list.map((o, i) => dTicketHTML(o, i, now)).join('')
+      : `<p class="rail-empty">${dState.level === 'prep' ? 'No open tickets for this station.' : 'Nothing at expo yet.'}</p>`;
+
+    const o = list[dState.sel];
+    const act = o && dAction(o);
+    const k = (key, label, attrs, extra = '') => `<button type="button" class="bk ${extra}" ${attrs}><kbd>${key}</kbd><span>${label}</span></button>`;
+    $('#bumpbar').innerHTML =
+      k('←', 'Prev', `data-dnav="-1" ${list.length ? '' : 'disabled'}`) +
+      k('→', 'Next', `data-dnav="1" ${list.length ? '' : 'disabled'}`) +
+      k('Enter', act || 'Bump', `${act ? `data-dbump="${o.id}"` : 'disabled'}`, 'bk-bump') +
+      k('R', 'Recall', `data-drecall ${dState.bumped.some((b) => b.level === dState.level) ? '' : 'disabled'}`) +
+      k('D', 'Details', `${o ? `data-ddetails="${o.id}"` : 'disabled'}`) +
+      `<span class="bk-page">Page ${dState.page + 1} of ${pages} · ${all.length} ticket${all.length === 1 ? '' : 's'}</span>` +
+      k('PgUp', 'Page', `data-dpage="-1" ${dState.page > 0 ? '' : 'disabled'}`) +
+      k('PgDn', 'Page', `data-dpage="1" ${dState.page < pages - 1 ? '' : 'disabled'}`);
+  }
+  function dBump(id) {
+    const o = byId(id);
+    if (!o || !dAction(o)) return;
+    if (o.status !== 'placed') dState.bumped.push({ id, level: dState.level });
+    advance(id);
+  }
+  function dRecall() {
+    let i = -1;
+    for (let j = dState.bumped.length - 1; j >= 0; j--) if (dState.bumped[j].level === dState.level) { i = j; break; }
+    if (i < 0) { toast('Nothing to recall on this level'); return; }
+    const { id } = dState.bumped.splice(i, 1)[0];
+    const o = byId(id);
+    if (!o) return;
+    if (dState.level === 'expo') {
+      // Keep the original ready time so prep metrics are not skewed by a recall.
+      if (o.status !== 'completed') { toast(`#${id} has already moved on`); return; }
+      const snap = snapshot(o);
+      o.status = 'ready';
+      delete o.completedAt;
+      o.history.push({ at: new Date(), text: 'Recalled to Ready' });
+      renderAll();
+      toast(`#${o.id} recalled to Ready`, () => restore(snap));
+      return;
+    }
+    if (o.status !== 'ready') { toast(`#${id} has already moved on`); return; }
+    const snap = snapshot(o);
+    o.status = 'prep';
+    delete o.readyAt;
+    o.history.push({ at: new Date(), text: 'Recalled to Preparing' });
+    renderAll();
+    toast(`#${o.id} recalled to Preparing`, () => restore(snap));
+  }
+  function dNav(step) {
+    const { list, pages } = dPageList();
+    const n = dState.sel + step;
+    if (n >= list.length && dState.page < pages - 1) { dState.page++; dState.sel = 0; }
+    else if (n < 0 && dState.page > 0) { dState.page--; dState.sel = D_PER_PAGE - 1; }
+    else dState.sel = Math.max(0, Math.min(n, list.length - 1));
+    renderAll();
+  }
+  function tickD(now) {
+    document.querySelectorAll('[data-dtimer]').forEach((el) => {
+      const o = byId(+el.dataset.dtimer);
+      if (!o) return;
+      el.textContent = cAgeText(o, now);
+      const card = el.closest('.dt'), t = dTone(o, now);
+      if (!card.classList.contains(`tone-${t}`)) card.className = card.className.replace(/tone-\S+/, `tone-${t}`);
     });
   }
 
@@ -1004,6 +1159,18 @@
       if ((el = g('[data-citem]'))) { cState.sel = +el.dataset.id; cState.selItem = +el.dataset.citem; renderAll(); return; }
       if ((el = g('.ct'))) { const id = +el.dataset.cid; if (cState.sel !== id) { cState.sel = id; cState.selItem = null; renderAll(); } return; }
     }
+    if (VARIANT === 'd') {
+      let el;
+      if ((el = t.closest('[data-level]'))) { dState.level = el.dataset.level; dState.page = 0; dState.sel = 0; renderAll(); return; }
+      if ((el = t.closest('[data-route]'))) { dState.route = el.dataset.route; dState.page = 0; dState.sel = 0; renderAll(); return; }
+      if ((el = t.closest('[data-dbump]'))) { dBump(+el.dataset.dbump); return; }
+      if ((el = t.closest('[data-ditem]'))) { const it = byId(+el.dataset.id).items[+el.dataset.ditem]; it.done = !it.done; renderAll(); return; }
+      if ((el = t.closest('[data-dnav]'))) { dNav(+el.dataset.dnav); return; }
+      if ((el = t.closest('[data-dpage]'))) { dState.page += +el.dataset.dpage; dState.sel = 0; renderAll(); return; }
+      if (t.closest('[data-drecall]')) { dRecall(); return; }
+      if ((el = t.closest('[data-ddetails]'))) { state.openId = +el.dataset.ddetails; renderAll(); return; }
+      if (!t.closest('[data-act]') && (el = t.closest('.dt'))) { dState.sel = +el.dataset.pos; renderAll(); return; }
+    }
     const act = t.closest('[data-act]');
     if (act) {
       const id = +act.dataset.id;
@@ -1039,6 +1206,18 @@
     }
     if (VARIANT === 'c' && e.key === 'Escape' && cState.sel != null && $('#menu').hidden && !$('#modal').open && state.openId == null) {
       cState.sel = null; cState.selItem = null; renderAll(); return;
+    }
+    if (VARIANT === 'd' && $('#menu').hidden && !$('#modal').open && state.openId == null && !e.metaKey && !e.ctrlKey && !e.altKey
+        && !(e.target.closest && e.target.closest('input, textarea, select, button, a, [role=menu]'))) {
+      const { list } = dPageList();
+      const o = list[dState.sel];
+      const k = e.key;
+      if (k === 'ArrowRight' || k === 'ArrowLeft') { e.preventDefault(); dNav(k === 'ArrowRight' ? 1 : -1); return; }
+      if ((k === 'Enter' || k === ' ') && o) { e.preventDefault(); dBump(o.id); return; }
+      if (k === 'r' || k === 'R') { dRecall(); return; }
+      if ((k === 'd' || k === 'D') && o) { state.openId = o.id; renderAll(); return; }
+      if (k === 'PageDown' || k === 'PageUp') { e.preventDefault(); dState.page = Math.max(0, dState.page + (k === 'PageDown' ? 1 : -1)); dState.sel = 0; renderAll(); return; }
+      if (/^[1-8]$/.test(k) && +k <= list.length) { dState.sel = +k - 1; renderAll(); return; }
     }
     if (e.key === 'Escape') {
       if (!$('#menu').hidden) { closeMenu(); return; }
@@ -1098,6 +1277,7 @@
     $('#clock').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
     if (VARIANT === 'b') tickB(now);
     if (VARIANT === 'c') tickC(now);
+    if (VARIANT === 'd') tickD(now);
     if (pause && pause.until && +now >= pause.until) resumeOrders(true);
     else if (pause) renderPause(+now);
   }, 1000);

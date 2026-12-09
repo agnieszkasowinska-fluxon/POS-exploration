@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KDS Prototype · Variant D</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="variant-d.css" />
+</head>
+<body data-variant="d" class="vd">
+  <div class="proto-bar">
+    <div class="proto-switch">
+      <button type="button" class="proto-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="proto-menu" data-proto-toggle>Prototype D <span class="caret" aria-hidden="true">▾</span></button>
+      <div class="proto-menu" id="proto-menu" role="menu" aria-label="Switch prototype" hidden>
+        <a role="menuitem" href="index.html"><b>Prototype A</b><span>Table and board view</span></a>
+        <a role="menuitem" href="variant-b.html"><b>Prototype B</b><span>Ticket rail, Square-style</span></a>
+        <a role="menuitem" href="variant-c.html"><b>Prototype C</b><span>Expo and stations, Toast-style</span></a>
+        <a role="menuitem" href="variant-d.html" aria-current="page"><b>Prototype D</b><span>Paged tickets and bump bar, Clover-style</span></a>
+      </div>
+    </div>
+    <a class="proto-link" href="menu.html">📖 Menu</a>
+    <span class="proto-note">KDS prototypes · fake data</span>
+  </div>
+  <header class="vd-top">
+    <div class="vd-level" role="tablist" aria-label="Fulfillment level" id="levels"></div>
+    <div class="vd-route" role="group" aria-label="Show items routed to" id="routes"></div>
+    <span class="clock" id="clock"></span>
+    <div class="vd-right">
+      <button class="pause-tog" type="button" role="switch" aria-checked="false" data-pause><span class="track" aria-hidden="true"><span class="knob"></span></span><span>Pause new orders</span></button>
+      <button class="vd-btn primary" id="btn-sim" type="button">+ Simulate</button>
+    </div>
+  </header>
+
+  <div class="pause-banner" id="pause-banner" role="status" hidden><span aria-hidden="true">⏸</span><span id="pause-text"></span><button class="btn sm" type="button" data-resume>Resume now</button></div>
+
+  <section class="vd-stats" id="stats" aria-label="Today's prep metrics"></section>
+  <main class="vd-grid" id="dgrid" aria-label="Tickets"></main>
+
+  <nav class="vd-bump" id="bumpbar" aria-label="Bump bar"></nav>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="Order details" aria-hidden="true"></aside>
+  <div class="menu" id="menu" role="menu" hidden></div>
+  <dialog class="modal" id="modal"></dialog>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>

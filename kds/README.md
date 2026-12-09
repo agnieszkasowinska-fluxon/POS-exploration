@@ -17,7 +17,7 @@ Then open http://localhost:8765.
 
 ## Switching prototypes
 
-A thin bar above the navigation on every page shows the current prototype name (**Prototype A**, **B** or **C**). Click it to open a dropdown and switch to another prototype. The dropdown works with the keyboard too: arrow keys move between options, and Escape closes it.
+A thin bar above the navigation on every page shows the current prototype name (**Prototype A**, **B**, **C** or **D**). Click it to open a dropdown and switch to another prototype. The dropdown works with the keyboard too: arrow keys move between options, and Escape closes it.
 
 ## What you can click
 
@@ -77,6 +77,30 @@ and the colours and layout details are my own.
 Assumptions specific to Variant C: the 8 and 12 minute thresholds, the 30 minute recently-fulfilled window,
 fulfilling at a station means "Ready" and fulfilling at Expo means "Picked up", and fulfilling the first item
 moves a Placed order to In Prep.
+
+## Variant D: paged tickets and bump bar (`variant-d.html`)
+
+A fourth layout in the spirit of Clover-style KDS. Clover's public pages list features (multi-level
+fulfillment, expo mode, item level routing, color-coded order status, prep time reporting, a programmable
+bump bar) but do not show the screen in detail, so the layout here is my own reading of those features,
+not a copy. No Clover branding.
+
+- **Levels**: **Level 1 · Prep** shows New and Preparing tickets. **Level 2 · Expo** shows every open ticket;
+  only Ready tickets can be bumped there, which marks them picked up.
+- **Item routing**: each dish is routed to a station (from the Menu data). On the Prep level, **Items for**
+  Station A, B or C shows only that station's items on each ticket, with "+N items at other stations".
+  With All stations, each item shows a small station tag. On Expo, each ticket shows per-station progress.
+- **Status colours**: blue New, amber Preparing, green Ready, red Late (12 min or more since placed, or past the pickup ETA).
+- **Paged grid**: 8 tickets per page in a 4 by 2 grid, oldest first, paged instead of one long rail (very long tickets can still push the page down). Bumping a
+  ticket slides the next one into its place.
+- **Bump bar** along the bottom, also on the keyboard: ← → select a ticket (or press 1 to 8), Enter bumps,
+  R recalls the last ticket bumped on this level, D opens details, PgUp and PgDn change page.
+  On Prep, the first bump starts a New ticket and the second marks it Ready.
+- **Prep metrics** strip: open, late, average prep time, percent ready on time, picked up. Computed from the fake data only.
+- Tap an item to strike it through. **···** on each ticket opens delay, remove items, cancel, contact and print label.
+
+Assumptions specific to Variant D: the 12 minute late threshold, 8 tickets per page, the station routing per dish,
+and that Expo can only bump Ready tickets.
 
 ## Pause new orders (all variants)
 
