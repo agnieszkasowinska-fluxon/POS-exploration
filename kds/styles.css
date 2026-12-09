@@ -257,3 +257,5 @@ table.orders { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .items .rm-item { color: var(--muted); }
 .proto-note { margin-left: auto; }
 .proto-sep { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; }
+.proto-title { position: absolute; left: 50%; transform: translateX(-50%); font-weight: 600; white-space: nowrap; pointer-events: none; }
+@media (max-width: 760px) { .proto-title { display: none; } }
