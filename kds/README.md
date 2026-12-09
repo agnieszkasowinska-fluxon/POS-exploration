@@ -17,7 +17,7 @@ Then open http://localhost:8765.
 
 ## Switching prototypes
 
-A thin bar above the navigation on every page shows the current prototype name (**Prototype A**, **B**, **C** or **D**). Click it to open a dropdown and switch to another prototype. The dropdown works with the keyboard too: arrow keys move between options, and Escape closes it.
+A thin bar above the navigation on every page shows the current prototype name (**Prototype A**, **B**, **C** or **D**). Click it to open a dropdown and switch to another prototype, or open the **📖 Menu** page at the bottom of the list. The dropdown works with the keyboard too: arrow keys move between options, and Escape closes it.
 
 ## What you can click
 
@@ -124,7 +124,7 @@ Every variant has a **Pause new orders** switch in the top bar.
 
 ## Menu view (`menu.html`)
 
-A light item library in the spirit of a Square-style POS, opened from **📖 Menu** in the thin bar on every page.
+A light item library in the spirit of a Square-style POS, opened from **📖 Menu** at the bottom of the prototype dropdown on every page.
 
 - Category rail (All items plus 6 categories with counts), an All / Available / Sold out filter, and search.
 - Item tiles show a colour per category with the item's initials, its station and prep time. No prices (subsidised cafe pilot).

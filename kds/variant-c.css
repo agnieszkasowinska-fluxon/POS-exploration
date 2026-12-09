@@ -98,5 +98,4 @@ html:has(body.vc) { background: #e8eaed; }
 /* Removed items on tickets */
 .ct-removed { display: flex; gap: 8px; align-items: baseline; padding: 6px 8px; color: var(--c-done); }
 .ct-removed .rm-tag { margin-left: auto; color: var(--c-late); }
-.vc .proto-link { color: var(--c-ink); }
-.vc .proto-link:hover { background: #e4e6ea; }
+.vc .proto-sep { border-top-color: var(--c-line); }

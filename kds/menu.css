@@ -9,8 +9,8 @@ html:has(body.vm) { background: #f5f6f8; }
 /* Thin bar, light */
 .vm .proto-bar { background: #eceef1; border-bottom-color: var(--m-line); }
 .vm .proto-note { color: var(--m-muted); }
-.vm .proto-btn, .vm .proto-link { color: var(--m-ink); }
-.vm .proto-btn:hover, .vm .proto-btn[aria-expanded="true"], .vm .proto-link:hover, .vm .proto-link[aria-current="page"] { background: #dde0e5; }
+.vm .proto-btn { color: var(--m-ink); }
+.vm .proto-btn:hover, .vm .proto-btn[aria-expanded="true"] { background: #dde0e5; }
 .vm .proto-menu { background: #fff; border-color: var(--m-line); box-shadow: 0 12px 32px rgba(0,0,0,.15); }
 .vm .proto-menu a { color: var(--m-ink); }
 .vm .proto-menu a span { color: var(--m-muted); }
@@ -93,3 +93,4 @@ html:has(body.vm) { background: #f5f6f8; }
   .vm-detail { grid-column: 1 / -1; position: static; border-top: 1px solid var(--m-line); }
 }
 @media (prefers-reduced-motion: reduce) { .vm-switch .track, .vm-switch .knob { transition: none; } }
+.vm .proto-sep { border-top-color: var(--m-line); }

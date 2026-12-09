@@ -255,6 +255,5 @@ table.orders { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .rm-row select { background: var(--panel-2); color: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; font-size: 13px; }
 .rm-tag { display: inline-block; font-size: 11px; font-weight: 700; color: var(--red); border: 1px solid currentColor; border-radius: 6px; padding: 0 6px; margin-left: 4px; white-space: nowrap; }
 .items .rm-item { color: var(--muted); }
-.proto-link { color: inherit; text-decoration: none; font-weight: 700; padding: 4px 8px; border-radius: 6px; }
-.proto-link:hover, .proto-link[aria-current="page"] { background: var(--panel-2); }
 .proto-note { margin-left: auto; }
+.proto-sep { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; }

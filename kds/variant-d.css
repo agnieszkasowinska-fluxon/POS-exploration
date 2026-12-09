@@ -98,10 +98,11 @@ html:has(body.vd) { background: #eef1ee; }
 /* Prototype switcher bar, light theme */
 .vd .proto-bar { background: #f5f7f5; border-bottom-color: var(--d-line); }
 .vd .proto-note { color: var(--d-muted); }
-.vd .proto-btn, .vd .proto-link { color: var(--d-ink); }
-.vd .proto-btn:hover, .vd .proto-btn[aria-expanded="true"], .vd .proto-link:hover { background: #e3e8e4; }
+.vd .proto-btn { color: var(--d-ink); }
+.vd .proto-btn:hover, .vd .proto-btn[aria-expanded="true"] { background: #e3e8e4; }
 .vd .proto-menu { background: #fff; border-color: var(--d-line); box-shadow: 0 12px 32px rgba(0,0,0,.15); }
 .vd .proto-menu a { color: var(--d-ink); }
 .vd .proto-menu a span { color: var(--d-muted); }
 .vd .proto-menu a:hover, .vd .proto-menu a:focus-visible { background: #f1f4f2; }
 .vd .proto-menu a[aria-current="page"]::before { color: var(--d-green); }
+.vd .proto-sep { border-top-color: var(--d-line); }
