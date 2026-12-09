@@ -30,6 +30,7 @@ h1, h2, h3, p { margin: 0; }
 .brand { display: flex; align-items: center; gap: 12px; }
 .logo { font-size: 28px; }
 .brand h1 { font-size: 22px; }
+.brand-empty { min-height: 49px; } /* title removed on purpose, space kept */
 .topbar-right { display: flex; align-items: center; gap: 10px; }
 .clock { font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 600; margin-right: 8px; }
 
