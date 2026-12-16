@@ -405,12 +405,13 @@
     openModal(`
       <form method="dialog" class="modal-body">
         <h2>Display settings</h2>
-        ${$('#legend') ? '' : `<fieldset><legend>Ticket colour key</legend><div class="vb-legend" data-legend-preview aria-live="polite">${legendHTML(cfg)}</div></fieldset>`}
         <fieldset><legend>Columns</legend><div class="chips">${[4, 5, 6].map((n) => `<label class="chip"><input type="radio" name="cols" value="${n}" ${cfg.cols === n ? 'checked' : ''}/> ${n}</label>`).join('')}</div></fieldset>
         <fieldset><legend>Ticket color based on</legend><div class="chips">
           <label class="chip"><input type="radio" name="colorBy" value="elapsed" ${cfg.colorBy === 'elapsed' ? 'checked' : ''}/> Time since placed</label>
           <label class="chip"><input type="radio" name="colorBy" value="eta" ${cfg.colorBy === 'eta' ? 'checked' : ''}/> Time to pickup ETA</label></div></fieldset>
-        <fieldset><legend>Timers (time since placed)</legend><div class="chips">
+        <fieldset><legend>Timers (time since placed)</legend>
+          ${$('#legend') ? '' : `<div class="vb-legend set-key" data-legend-preview aria-live="polite" aria-label="Ticket colour key">${legendHTML(cfg)}</div>`}
+          <div class="chips">
           <label class="chip">Yellow after <input class="num" type="number" name="yellow" min="1" max="60" value="${cfg.yellow}"/> min</label>
           <label class="chip">Red after <input class="num" type="number" name="red" min="2" max="90" value="${cfg.red}"/> min</label></div></fieldset>
         <footer><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary">Save</button></footer>

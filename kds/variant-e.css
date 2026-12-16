@@ -176,3 +176,4 @@ html:has(body.ve) { background: #fef7ff; }
 .ve .field textarea:focus, .ve input.num:focus { outline: 2px solid var(--m-primary); outline-offset: -1px; }
 .ve .rm-row { border-radius: 12px; }
 .ve .label-preview { border: 1px solid var(--m-outline-var); }
+.ve .set-key { margin-bottom: 12px; }
