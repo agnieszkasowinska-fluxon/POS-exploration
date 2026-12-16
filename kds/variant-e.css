@@ -3,13 +3,14 @@
    M3 switch, extended FAB, snackbar, side sheet and dialog shapes.
    Loaded after styles.css and variant-b.css, so it only overrides. */
 .ve {
-  /* M3 baseline color roles (light) */
-  --m-primary: #6750a4; --m-on-primary: #fff; --m-primary-container: #eaddff; --m-on-primary-container: #21005d;
-  --m-secondary-container: #e8def8; --m-on-secondary-container: #1d192b;
+  /* M3 color roles (light), blue scheme in the style of a Material Theme Builder palette from seed #0061a4.
+     Values are my picks in that style, not copied from an official Google palette. */
+  --m-primary: #0061a4; --m-on-primary: #fff; --m-primary-container: #d1e4ff; --m-on-primary-container: #001d36;
+  --m-secondary-container: #d7e3f7; --m-on-secondary-container: #101c2b;
   --m-error: #b3261e; --m-error-container: #f9dedc; --m-on-error-container: #410e0b;
-  --m-surface: #fef7ff; --m-surface-low: #f7f2fa; --m-surface-c: #f3edf7; --m-surface-high: #ece6f0; --m-surface-highest: #e6e0e9;
-  --m-on-surface: #1d1b20; --m-on-surface-var: #49454f; --m-outline: #79747e; --m-outline-var: #cac4d0;
-  --m-inverse-surface: #322f35; --m-inverse-on-surface: #f5eff7; --m-inverse-primary: #d0bcff;
+  --m-surface: #f8f9ff; --m-surface-low: #f2f3fa; --m-surface-c: #eceef4; --m-surface-high: #e6e8ee; --m-surface-highest: #e1e2e8;
+  --m-on-surface: #191c20; --m-on-surface-var: #43474e; --m-outline: #73777f; --m-outline-var: #c3c7cf;
+  --m-inverse-surface: #2e3135; --m-inverse-on-surface: #eff0f7; --m-inverse-primary: #9ecaff;
   /* Ticket status colors (container + on-container), chosen in the M3 tonal style */
   --e-ok: #c4eed0; --e-on-ok: #072711; --e-warn: #ffdea6; --e-on-warn: #271900;
   --e-ready: var(--m-primary-container); --e-on-ready: var(--m-on-primary-container);
@@ -25,7 +26,7 @@
   --font: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
   background: var(--m-surface); color: var(--m-on-surface); font: 14px/1.43 var(--font); letter-spacing: .01em;
 }
-html:has(body.ve) { background: #fef7ff; }
+html:has(body.ve) { background: #f8f9ff; }
 .ve :focus-visible { outline: 3px solid var(--m-primary); outline-offset: 2px; }
 
 /* Icons (Material Symbols, loaded from Google Fonts) */
