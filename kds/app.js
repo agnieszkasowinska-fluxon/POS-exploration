@@ -367,9 +367,9 @@
     rail.innerHTML = list.length ? list.map((o) => ticketHTML(o, now)).join('')
       : `<p class="rail-empty">${bState.tab === 'open' ? 'All caught up. No open tickets.' : 'No completed tickets yet.'}</p>`;
 
-    $('#legend').innerHTML = cfg.colorBy === 'eta'
-      ? `<span class="lg tone-green">On time</span><span class="lg tone-yellow">≤ ${AMBER_WITHIN_MIN}m to ETA</span><span class="lg tone-red">Past ETA</span><span class="lg tone-ready">Ready</span>`
-      : `<span class="lg tone-green">&lt; ${cfg.yellow}m</span><span class="lg tone-yellow">${cfg.yellow}m+</span><span class="lg tone-red">${cfg.red}m+</span><span class="lg tone-ready">Ready</span>`;
+    // Prototype E has no legend in the header; its colour key lives in Settings instead.
+    const lgEl = $('#legend');
+    if (lgEl) lgEl.innerHTML = legendHTML(cfg);
 
     // All Day: items still to make on placed + in-prep tickets
     const counts = {};
@@ -397,10 +397,15 @@
     });
   }
 
+  const legendHTML = (c) => (c.colorBy === 'eta'
+    ? `<span class="lg tone-green">On time</span><span class="lg tone-yellow">≤ ${AMBER_WITHIN_MIN}m to ETA</span><span class="lg tone-red">Past ETA</span><span class="lg tone-ready">Ready</span>`
+    : `<span class="lg tone-green">&lt; ${c.yellow}m</span><span class="lg tone-yellow">${c.yellow}m+</span><span class="lg tone-red">${c.red}m+</span><span class="lg tone-ready">Ready</span>`);
+
   function settingsModal() {
     openModal(`
       <form method="dialog" class="modal-body">
         <h2>Display settings</h2>
+        ${$('#legend') ? '' : `<fieldset><legend>Ticket colour key</legend><div class="vb-legend" data-legend-preview aria-live="polite">${legendHTML(cfg)}</div></fieldset>`}
         <fieldset><legend>Columns</legend><div class="chips">${[4, 5, 6].map((n) => `<label class="chip"><input type="radio" name="cols" value="${n}" ${cfg.cols === n ? 'checked' : ''}/> ${n}</label>`).join('')}</div></fieldset>
         <fieldset><legend>Ticket color based on</legend><div class="chips">
           <label class="chip"><input type="radio" name="colorBy" value="elapsed" ${cfg.colorBy === 'elapsed' ? 'checked' : ''}/> Time since placed</label>
@@ -411,6 +416,11 @@
         <footer><button type="button" class="btn ghost" data-close>Cancel</button><button type="submit" class="btn primary">Save</button></footer>
       </form>`, (dlg) => {
       const form = dlg.querySelector('form');
+      const prev = dlg.querySelector('[data-legend-preview]');
+      if (prev) form.addEventListener('input', () => {
+        const y = Math.max(1, +form.yellow.value || 10);
+        prev.innerHTML = legendHTML({ colorBy: form.colorBy.value, yellow: y, red: Math.max(y + 1, +form.red.value || 15) });
+      });
       form.addEventListener('submit', (e) => {
         e.preventDefault();
         const y = Math.max(1, +form.yellow.value || 10);
