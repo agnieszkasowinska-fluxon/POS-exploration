@@ -12,8 +12,9 @@
   --m-on-surface: #191c20; --m-on-surface-var: #43474e; --m-outline: #73777f; --m-outline-var: #c3c7cf;
   --m-inverse-surface: #2e3135; --m-inverse-on-surface: #eff0f7; --m-inverse-primary: #9ecaff;
   /* Ticket status colors (container + on-container), chosen in the M3 tonal style */
-  --e-ok: #c4eed0; --e-on-ok: #072711; --e-warn: #ffdea6; --e-on-warn: #271900;
-  --e-ready: var(--m-primary-container); --e-on-ready: var(--m-on-primary-container);
+  /* Fresh tickets (under the first timer) are blue, Ready is green. */
+  --e-ok: var(--m-primary-container); --e-on-ok: var(--m-on-primary-container); --e-warn: #ffdea6; --e-on-warn: #271900;
+  --e-ready: #c4eed0; --e-on-ready: #072711;
   --e-done: var(--m-surface-highest); --e-on-done: var(--m-on-surface-var);
   --m-elev1: 0 1px 2px rgba(0,0,0,.3), 0 1px 3px 1px rgba(0,0,0,.15);
   --m-elev2: 0 1px 2px rgba(0,0,0,.3), 0 2px 6px 2px rgba(0,0,0,.15);

@@ -110,7 +110,8 @@ Open and Completed, an M3 switch for Pause new orders, tonal ticket headers, an 
 a snackbar for Undo, and M3 shapes for menus, the side sheet and dialogs.
 
 - Fonts and icons load from Google Fonts. Without a connection, icon names may show as plain words.
-- Ticket colours keep B's meaning (on time, 10 min+, 15 min+, ready) but use M3-style container colours.
+- Ticket colours keep B's meaning but use M3-style container colours: blue for fresh tickets (under the
+  first timer), amber from the first timer, red from the second, and green for Ready.
   The green and amber containers are my own picks in the M3 tonal style, not official M3 tokens.
 - The ticket colour key is in **Settings**, under Timers, instead of the header. It updates as you change the timer values.
 - Display settings are shared with Prototype B in the same browser, because E reuses B's settings.
