@@ -17,7 +17,7 @@ Then open http://localhost:8765.
 
 ## Switching prototypes
 
-A thin bar above the navigation on every page shows the current prototype name (**Prototype A**, **B**, **C** or **D**). Click it to open a dropdown and switch to another prototype, or open the **📖 Menu** page at the bottom of the list. The dropdown works with the keyboard too: arrow keys move between options, and Escape closes it.
+A thin bar above the navigation on every page shows the current prototype name (**Prototype A**, **B**, **C**, **D** or **E**). Click it to open a dropdown and switch to another prototype, or open the **📖 Menu** page at the bottom of the list. The dropdown works with the keyboard too: arrow keys move between options, and Escape closes it.
 
 ## What you can click
 
@@ -101,6 +101,18 @@ not a copy. No Clover branding.
 
 Assumptions specific to Variant D: the 12 minute late threshold, 8 tickets per page, the station routing per dish,
 and that Expo can only bump Ready tickets.
+
+## Variant E: Prototype B in Material Design style (`variant-e.html`)
+
+The same ticket rail as Prototype B, with the same behaviour and code, restyled using Material Design 3
+as the style reference: light baseline colour roles, Roboto, Material Symbols icons, a segmented button for
+Open and Completed, an M3 switch for Pause new orders, tonal ticket headers, an extended FAB for Simulate order,
+a snackbar for Undo, and M3 shapes for menus, the side sheet and dialogs.
+
+- Fonts and icons load from Google Fonts. Without a connection, icon names may show as plain words.
+- Ticket colours keep B's meaning (on time, 10 min+, 15 min+, ready) but use M3-style container colours.
+  The green and amber containers are my own picks in the M3 tonal style, not official M3 tokens.
+- Display settings are shared with Prototype B in the same browser, because E reuses B's settings.
 
 ## Pause new orders (all variants)
 

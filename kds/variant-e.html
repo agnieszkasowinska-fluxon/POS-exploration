@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KDS Prototype · Variant E</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="variant-b.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block" />
+  <link rel="stylesheet" href="variant-e.css" />
+</head>
+<body data-variant="b" class="vb ve">
+  <div class="proto-bar">
+    <div class="proto-switch">
+      <button type="button" class="proto-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="proto-menu" data-proto-toggle>Prototype E <span class="caret" aria-hidden="true">▾</span></button>
+      <div class="proto-menu" id="proto-menu" role="menu" aria-label="Switch prototype" hidden>
+        <a role="menuitem" href="index.html"><b>Prototype A</b><span>Table and board view</span></a>
+        <a role="menuitem" href="variant-b.html"><b>Prototype B</b><span>Ticket rail, Square-style</span></a>
+        <a role="menuitem" href="variant-c.html"><b>Prototype C</b><span>Expo and stations, Toast-style</span></a>
+        <a role="menuitem" href="variant-d.html"><b>Prototype D</b><span>Paged tickets and bump bar, Clover-style</span></a>
+        <a role="menuitem" href="variant-e.html" aria-current="page"><b>Prototype E</b><span>Ticket rail, Material Design</span></a>
+        <hr class="proto-sep" role="separator" />
+        <a role="menuitem" href="menu.html"><b>📖 Menu</b><span>Browse items, mark sold out</span></a>
+      </div>
+    </div>
+    <span class="proto-title">Prototype B in Material Design style</span>
+    <span class="proto-note">KDS prototypes · fake data</span>
+  </div>
+  <header class="vb-top">
+    <div class="vb-tabs" role="tablist" aria-label="Tickets">
+      <button role="tab" type="button" data-btab="open" aria-selected="true"><span class="msi ck" aria-hidden="true">check</span>Open <span class="count" id="cnt-open">0</span></button>
+      <button role="tab" type="button" data-btab="completed" aria-selected="false"><span class="msi ck" aria-hidden="true">check</span>Completed <span class="count" id="cnt-done">0</span></button>
+    </div>
+    <div class="vb-legend" id="legend" aria-label="Timer legend"></div>
+    <div class="vb-right">
+      <span class="clock" id="clock"></span>
+      <button class="btn ghost" type="button" data-allday-toggle aria-pressed="true"><span class="msi" aria-hidden="true">view_sidebar</span>All Day</button>
+      <button class="btn ghost" type="button" data-settings><span class="msi" aria-hidden="true">settings</span>Settings</button>
+      <button class="pause-tog" type="button" role="switch" aria-checked="false" data-pause><span class="track" aria-hidden="true"><span class="knob"></span></span><span>Pause new orders</span></button>
+      
+    </div>
+  </header>
+
+  <div class="pause-banner" id="pause-banner" role="status" hidden><span aria-hidden="true">⏸</span><span id="pause-text"></span><button class="btn sm" type="button" data-resume>Resume now</button></div>
+
+  <main class="vb-main">
+    <section class="rail" id="rail" aria-label="Tickets"></section>
+    <aside class="allday" id="allday" aria-label="All Day counts"></aside>
+  </main>
+
+  <button class="ve-fab" id="btn-sim" type="button"><span class="msi" aria-hidden="true">add</span>Simulate order</button>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="Order details" aria-hidden="true"></aside>
+  <div class="menu" id="menu" role="menu" hidden></div>
+  <dialog class="modal" id="modal"></dialog>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>
