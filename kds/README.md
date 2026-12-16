@@ -105,7 +105,7 @@ and that Expo can only bump Ready tickets.
 ## Variant E: Prototype B in Material Design style (`variant-e.html`)
 
 The same ticket rail as Prototype B, with the same behaviour and code, restyled using Material Design 3
-as the style reference: light colour roles filled from the Material Blue palette (Blue 500 #2196F3), Roboto, Material Symbols icons, a segmented button for
+as the style reference: light colour roles in a blue scheme, Roboto, Material Symbols icons, a segmented button for
 Open and Completed, an M3 switch for Pause new orders, tonal ticket headers, an extended FAB for Simulate order,
 a snackbar for Undo, and M3 shapes for menus, the side sheet and dialogs.
 

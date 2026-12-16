@@ -3,15 +3,14 @@
    M3 switch, extended FAB, snackbar, side sheet and dialog shapes.
    Loaded after styles.css and variant-b.css, so it only overrides. */
 .ve {
-  /* M3 color roles (light), filled from the Material Design (2014) Blue palette:
-     Blue 500 #2196f3 for fills, Blue 700 #1976d2 for blue text (white or light grounds need the darker
-     shade to stay readable), Blue 100 and 50 for tints, Blue 900 for text on tints, Blue 200 on dark. */
-  --m-primary: #2196f3; --m-primary-ink: #1976d2; --m-on-primary: #fff; --m-primary-container: #bbdefb; --m-on-primary-container: #0d47a1;
-  --m-secondary-container: #e3f2fd; --m-on-secondary-container: #0d47a1;
+  /* M3 color roles (light), blue scheme in the style of a Material Theme Builder palette from seed #0061a4.
+     Values are my picks in that style, not copied from an official Google palette. */
+  --m-primary: #0061a4; --m-on-primary: #fff; --m-primary-container: #d1e4ff; --m-on-primary-container: #001d36;
+  --m-secondary-container: #d7e3f7; --m-on-secondary-container: #101c2b;
   --m-error: #b3261e; --m-error-container: #f9dedc; --m-on-error-container: #410e0b;
   --m-surface: #f8f9ff; --m-surface-low: #f2f3fa; --m-surface-c: #eceef4; --m-surface-high: #e6e8ee; --m-surface-highest: #e1e2e8;
   --m-on-surface: #191c20; --m-on-surface-var: #43474e; --m-outline: #73777f; --m-outline-var: #c3c7cf;
-  --m-inverse-surface: #2e3135; --m-inverse-on-surface: #eff0f7; --m-inverse-primary: #90caf9;
+  --m-inverse-surface: #2e3135; --m-inverse-on-surface: #eff0f7; --m-inverse-primary: #9ecaff;
   /* Ticket status colors (container + on-container), chosen in the M3 tonal style */
   /* Fresh tickets (under the first timer) are blue, Ready is green. */
   --e-ok: var(--m-primary-container); --e-on-ok: var(--m-on-primary-container); --e-warn: #ffdea6; --e-on-warn: #271900;
@@ -38,7 +37,7 @@ html:has(body.ve) { background: #f8f9ff; }
 
 /* Buttons: filled, outlined, text (state layers via color-mix) */
 .ve .btn { height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 24px;
-  border-radius: 20px; border: 1px solid var(--m-outline); background: transparent; color: var(--m-primary-ink);
+  border-radius: 20px; border: 1px solid var(--m-outline); background: transparent; color: var(--m-primary);
   font-weight: 500; font-size: 14px; letter-spacing: .01em; filter: none; }
 .ve .btn:hover:not(:disabled) { filter: none; background: color-mix(in srgb, var(--m-primary) 8%, transparent); }
 .ve .btn.ghost { border-color: transparent; padding: 0 12px; }
@@ -91,7 +90,7 @@ html:has(body.ve) { background: #f8f9ff; }
 .ve .pause-tog[aria-checked="true"] .track { background: var(--m-primary); border-color: var(--m-primary); }
 .ve .pause-tog[aria-checked="true"] .knob { top: 2px; left: 2px; width: 24px; height: 24px; background: var(--m-on-primary); transform: translateX(20px); }
 .ve .pause-banner { background: var(--m-secondary-container); color: var(--m-on-secondary-container); border-bottom: 0; padding: 12px 16px; font-weight: 500; }
-.ve .pause-banner .btn { background: transparent; border-color: transparent; color: var(--m-primary-ink); }
+.ve .pause-banner .btn { background: transparent; border-color: transparent; color: var(--m-primary); }
 
 /* Rail of tickets as cards */
 .ve .vb-main { padding: 16px; gap: 16px; }
@@ -122,14 +121,14 @@ html:has(body.ve) { background: #f8f9ff; }
 .ve .t-seat { color: var(--m-on-surface-var); font-weight: 500; letter-spacing: .06em; padding: 10px 12px 2px; }
 .ve .t-item { color: var(--m-on-surface); border-radius: 8px; padding: 8px 12px; font-size: 16px; }
 .ve .t-item:not(:disabled):hover { background: color-mix(in srgb, var(--m-on-surface) 8%, transparent); }
-.ve .t-qty { font-weight: 700; color: var(--m-primary-ink); }
+.ve .t-qty { font-weight: 700; color: var(--m-primary); }
 .ve .t-name { font-weight: 400; }
 .ve .t-item.is-done, .ve .t-item.t-removed { color: color-mix(in srgb, var(--m-on-surface) 38%, transparent); }
 .ve .t-item.is-done .t-qty, .ve .t-item.t-removed .t-qty { color: inherit; }
 .ve .t-item.t-removed .rm-tag { color: var(--m-error); }
 .ve .t-foot { background: transparent; border-top: 1px solid var(--m-outline-var); padding: 8px 12px; font-weight: 500; color: var(--m-on-surface-var); }
 .ve .t-foot .sub { color: var(--m-on-surface-var); }
-.ve .t-foot .btn { background: transparent; color: var(--m-primary-ink); border-color: var(--m-outline); }
+.ve .t-foot .btn { background: transparent; color: var(--m-primary); border-color: var(--m-outline); }
 @keyframes tflash-e { 50% { box-shadow: 0 0 0 4px var(--m-primary); } }
 .ve .ticket.r-new { animation: tflash-e 1s ease-in-out 3; }
 
@@ -140,7 +139,7 @@ html:has(body.ve) { background: #f8f9ff; }
 .ve .allday li button { border-radius: 28px; padding: 8px 12px; }
 .ve .allday li button:hover { background: color-mix(in srgb, var(--m-on-surface) 8%, transparent); }
 .ve .allday li button.is-on { background: var(--m-secondary-container); color: var(--m-on-secondary-container); outline: 0; }
-.ve .ad-n { color: var(--m-primary-ink); font-weight: 700; }
+.ve .ad-n { color: var(--m-primary); font-weight: 700; }
 .ve .allday li button.is-on .ad-n { color: inherit; }
 
 /* Extended FAB */
