@@ -121,10 +121,9 @@ html:has(body.ve) { background: #f8f9ff; }
 .ve .t-seat { color: var(--m-on-surface-var); font-weight: 500; letter-spacing: .06em; padding: 10px 12px 2px; }
 .ve .t-item { color: var(--m-on-surface); border-radius: 8px; padding: 8px 12px; font-size: 16px; }
 .ve .t-item:not(:disabled):hover { background: color-mix(in srgb, var(--m-on-surface) 8%, transparent); }
-.ve .t-qty { font-weight: 700; color: var(--m-primary); }
+.ve .t-qty { font-weight: 700; color: inherit; }
 .ve .t-name { font-weight: 400; }
 .ve .t-item.is-done, .ve .t-item.t-removed { color: color-mix(in srgb, var(--m-on-surface) 38%, transparent); }
-.ve .t-item.is-done .t-qty, .ve .t-item.t-removed .t-qty { color: inherit; }
 .ve .t-item.t-removed .rm-tag { color: var(--m-error); }
 .ve .t-foot { background: transparent; border-top: 1px solid var(--m-outline-var); padding: 8px 12px; font-weight: 500; color: var(--m-on-surface-var); }
 .ve .t-foot .sub { color: var(--m-on-surface-var); }
