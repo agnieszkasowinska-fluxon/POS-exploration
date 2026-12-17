@@ -104,6 +104,10 @@ html:has(body.ve) { background: #f8f9ff; }
 .ve .b-name { font-size: 16px; font-weight: 500; }
 .ve .b-timer { font-size: 22px; font-weight: 500; }
 .ve .b-sub { font-weight: 400; opacity: .85; }
+/* Time bar: drains from full when placed to empty at the red timer (Settings). */
+.ve .b-bar { display: block; height: 4px; margin-top: 8px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 22%, transparent); }
+.ve .b-bar-fill { display: block; height: 100%; border-radius: inherit; background: currentColor; transition: width 1s linear; }
+@media (prefers-reduced-motion: reduce) { .ve .b-bar-fill { transition: none; } }
 .ve .tone-green .banner { background: var(--e-ok); color: var(--e-on-ok); }
 .ve .tone-yellow .banner { background: var(--e-warn); color: var(--e-on-warn); }
 .ve .tone-red .banner { background: var(--m-error); color: #fff; }

@@ -316,6 +316,15 @@
     return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   }
 
+  // Prototype E: a bar under the banner that drains from full (just placed) to empty (red timer).
+  const IS_E = document.body.classList.contains('ve');
+  const TIMED = new Set(['placed', 'prep']);
+  const barPct = (o, now) => Math.max(0, Math.min(100, 100 - ((now - o.placedAt) / MIN / cfg.red) * 100));
+  function barHTML(o, now) {
+    if (!IS_E || !TIMED.has(o.status)) return '';
+    return `<span class="b-bar" aria-hidden="true"><span class="b-bar-fill" data-bar="${o.id}" style="width:${barPct(o, now).toFixed(1)}%"></span></span>`;
+  }
+
   function ticketHTML(o, now) {
     const t = tone(o, now);
     const open = o.status !== 'completed' && o.status !== 'cancelled';
@@ -334,6 +343,7 @@
           <span class="b-timer" data-timer="${o.id}">${clockText(o, now)}</span></span>
         <span class="b-row b-sub"><span>#${o.id} · Pickup · ${o.trays} tray${o.trays === 1 ? '' : 's'}</span>
           <span>Bay ${o.bay} · ${fmt(o.eta)}</span></span>
+        ${barHTML(o, now)}
       </button>
       <div class="t-stage">
         <span class="pill s-${o.status}">${STATUS[o.status].icon} ${STATUS[o.status].label}</span>${flags.join('')}
@@ -394,6 +404,10 @@
       if (!card.classList.contains(`tone-${t}`)) {
         card.className = card.className.replace(/tone-\S+/, `tone-${t}`);
       }
+    });
+    document.querySelectorAll('[data-bar]').forEach((el) => {
+      const o = byId(+el.dataset.bar);
+      if (o) el.style.width = `${barPct(o, now).toFixed(1)}%`;
     });
   }
 
